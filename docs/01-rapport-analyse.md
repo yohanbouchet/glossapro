@@ -98,7 +98,11 @@ production (S11, 1 h). Seules les étapes S04 à S06 sont automatisées.
 
 - Les deux attentes sont placées juste avant S11 : le rapport annuel situe
   les validations « avant le déploiement en production », et les
-  approbations portent sur les « demandes de déploiement ».
+  approbations portent sur les « demandes de déploiement ». Leur place
+  exacte n'est pas documentée (le même rapport indique aussi que « chaque
+  étape du processus de livraison implique une validation manuelle ») ;
+  elle ne change pas l'estimation du délai, car les attentes
+  s'additionnent.
 - Ces attentes s'ajoutent aux durées des étapes, que le schéma
   organisationnel donne sans les inclure.
 - Les durées sont des moyennes, et les autres attentes entre étapes ne sont
@@ -170,6 +174,213 @@ automatisée, et l'Integration Team, avec deux personnes, concentre près de
 la moitié du temps de traitement. Côté stabilité, un incident est détecté
 au bout d'une heure environ et résolu en 4 h en moyenne, quatre fois
 l'objectif, et le chemin d'un correctif urgent n'est pas défini.
+
+### 2.2 Organisation des équipes
+
+<!-- À rédiger (étape 1c) : coordination Dev / Ops, silos ; forces,
+points faibles, risques. -->
+
+### 2.3 Stack technologique
+
+<!-- À rédiger (étape 1c) : forces, points faibles, risques. -->
+
+### 2.4 Pratiques de sécurité et de gestion des données
+
+<!-- À rédiger (étape 1c) : forces, points faibles, risques. -->
+
+### 2.5 Cartographie du SI et dépendances entre composants
+
+**Méthode.** Le schéma ci-dessous redessine la cartographie fournie par
+GlossaPro (cartographie du SI, pages 2 à 6) en suivant l'approche du
+[modèle C4](https://c4model.com/) de Simon Brown : il montre les blocs
+qui composent les applications (interfaces, services, bases de données),
+leurs échanges, et les machines sur lesquelles ils tournent. Le modèle C4
+sépare d'ordinaire ces deux vues ; elles sont réunies ici, car chaque
+bloc de GlossaPro a sa propre machine virtuelle. Les problèmes sont
+repérés par des couleurs et par du texte. Le même schéma servira de base
+pour représenter l'état visé.
+
+```mermaid
+flowchart TB
+  %% GlossaLearn est déclaré avant GlossaFlow pour que GlossaFlow
+  %% s'affiche à gauche.
+  USERS(["Utilisateurs"])
+  subgraph PROD["Production · 10 machines virtuelles"]
+    WFR["WFR-001 · couche web<br/>passerelle d'API<br/>point unique de défaillance"]
+    subgraph GSL["GlossaLearn · apprentissage"]
+      GSLF["GSL-FRONT-001<br/>interface · Angular"]
+      GSLB1["GSL-BACK-001<br/>service principal<br/>Java · Spring Boot"]
+      GSLB2["GSL-BACK-002<br/>service des exercices<br/>Python · Flask"]
+      GSLDB[("GSL-DB-001<br/>MongoDB")]
+      GSLR[("GSL-RED-001<br/>cache Redis")]
+    end
+    subgraph GSF["GlossaFlow · traduction"]
+      GSFF["GSF-FRONT-001<br/>interface · React"]
+      GSFB1["GSF-BACK-001<br/>service principal · Node.js"]
+      GSFB2["GSF-BACK-002<br/>moteur de traduction<br/>Python · TensorFlow"]
+      GSFDB[("GSF-DB-001<br/>PostgreSQL")]
+    end
+  end
+  subgraph DEVOPS["Outils DevOps · 4 machines virtuelles"]
+    GIT["INT-GIT · GitLab"]
+    JEN["INT-JEN · Jenkins"]
+    ART["INT-ART · Artifactory"]
+    ANS["INT-ANS · Ansible"]
+  end
+  subgraph ABS["Absents de l'inventaire"]
+    INTEG["environnement d'intégration"]
+    SUP["supervision"]
+    SAV["sauvegarde"]
+  end
+  USERS --> WFR
+  WFR --> GSLF
+  WFR --> GSFF
+  GSFF -- "API REST" --> GSFB1
+  GSFB1 -- "API interne" --> GSFB2
+  GSFB1 --> GSFDB
+  GSFB2 --> GSFDB
+  GSLF -- "API REST" --> GSLB1
+  GSLB1 --> GSLB2
+  GSLB1 --> GSLDB
+  GSLB2 --> GSLDB
+  GSLB2 -- "notifications" --> GSLR
+  GIT -- "pipelines" --> JEN
+  JEN <-- "artefacts" --> ART
+  ANS -- "configuration" --> ART
+  ART -. "déploiement manuel S08" .-> INTEG
+  ART -. "déploiement manuel S11" .-> PROD
+  classDef default fill:#ffffff,stroke:#374151,color:#1f2937
+  classDef spof fill:#fde2e1,stroke:#b42318,stroke-width:3px,color:#1f2937
+  classDef absent fill:#f3f4f6,stroke:#6b7280,color:#1f2937,stroke-dasharray:4 4
+  classDef doute fill:#fef3c7,stroke:#b45309,color:#1f2937
+  class WFR spof
+  class INTEG,SUP,SAV absent
+  class GSLR,ANS doute
+  style PROD fill:#f9fafb,stroke:#6b7280,color:#1f2937
+  style GSF fill:#ffffff,stroke:#9ca3af,color:#1f2937
+  style GSL fill:#ffffff,stroke:#9ca3af,color:#1f2937
+  style DEVOPS fill:#f9fafb,stroke:#6b7280,color:#1f2937
+  style ABS fill:#ffffff,stroke:#6b7280,color:#1f2937,stroke-dasharray:4 4
+```
+
+**Légende.**
+
+| Repère | Signification |
+|---|---|
+| Cadre rouge épais | Point unique de défaillance |
+| Fond jaune, cadre orange | Rôle incohérent ou non documenté (voir les points faibles) |
+| Cadre gris en pointillés | Élément absent de l'inventaire |
+| Flèche en pointillés | Déploiement manuel (étapes S08 et S11, section 2.1) |
+| Flèche pleine | Échange de données ou d'artefacts |
+
+**Description du schéma.** Tous les utilisateurs passent par la
+passerelle d'API WFR-001, seule porte d'entrée de la couche web, qui
+oriente le trafic vers GlossaFlow ou GlossaLearn. Dans GlossaFlow,
+l'interface React (GSF-FRONT-001) appelle le service principal Node.js
+(GSF-BACK-001) par une API REST ; celui-ci confie la traduction au moteur
+Python et TensorFlow (GSF-BACK-002) par une API interne, et les deux
+services interrogent la base PostgreSQL (GSF-DB-001). Dans GlossaLearn,
+l'interface Angular (GSL-FRONT-001) appelle le service principal Java
+Spring Boot (GSL-BACK-001), qui obtient les exercices auprès du service
+Python et Flask (GSL-BACK-002) ; les deux services interrogent la base
+MongoDB (GSL-DB-001), et le service des exercices envoie des
+notifications vers le cache Redis (GSL-RED-001). Côté outils, GitLab
+déclenche les pipelines de Jenkins, qui range et récupère les artefacts
+dans Artifactory ; Ansible n'est relié qu'à Artifactory. Les artefacts
+sont installés à la main dans l'environnement d'intégration (S08), absent
+de l'inventaire, puis en production (S11). Aucun outil de supervision ni
+de sauvegarde n'est inventorié.
+
+**Inventaire.** Ressources par zone, d'après la cartographie (pages 4
+et 5) :
+
+| Zone | Machines | Processeurs virtuels | Mémoire | Disque SSD |
+|---|---|---|---|---|
+| Outils DevOps (INT-GIT, INT-JEN, INT-ART, INT-ANS) | 4 | 14 | 44 Go | 370 Go |
+| Couche web (WFR-001) | 1 | 2 | 8 Go | 30 Go |
+| GlossaFlow (GSF-FRONT-001 à GSF-DB-001) | 4 | 14 | 72 Go | 750 Go |
+| GlossaLearn (GSL-FRONT-001 à GSL-RED-001) | 5 | 16 | 80 Go | 800 Go |
+| **Total** | **14** | **46** | **204 Go** | **1 950 Go** |
+
+Le rapport annuel indique une infrastructure « composée de seulement
+4 serveurs physiques » (page 4). Hypothèse retenue : les 14 machines de
+l'inventaire sont des machines virtuelles réparties sur ces 4 serveurs ;
+leur répartition n'est pas documentée.
+
+**Dépendances entre composants.** D'après les flux décrits
+(cartographie, page 6) et le schéma de la cartographie (page 4) :
+
+| Composant | Appelle | Effet d'une panne |
+|---|---|---|
+| WFR-001, passerelle d'API | GSF-FRONT-001, GSL-FRONT-001 | GlossaFlow et GlossaLearn deviennent inaccessibles |
+| GSF-FRONT-001, interface | GSF-BACK-001 | GlossaFlow devient inaccessible |
+| GSF-BACK-001, service principal | GSF-BACK-002, GSF-DB-001 | GlossaFlow ne fonctionne plus |
+| GSF-BACK-002, moteur de traduction | GSF-DB-001 | Plus aucune traduction ; le dépôt de documents reste possible |
+| GSF-DB-001, base PostgreSQL | — | GlossaFlow ne fonctionne plus |
+| GSL-FRONT-001, interface | GSL-BACK-001 | GlossaLearn devient inaccessible |
+| GSL-BACK-001, service principal | GSL-BACK-002, GSL-DB-001 | GlossaLearn ne fonctionne plus |
+| GSL-BACK-002, service des exercices | GSL-DB-001, GSL-RED-001 | Plus d'exercices |
+| GSL-DB-001, base MongoDB | — | Progression et exercices indisponibles |
+| GSL-RED-001, cache Redis | — | Notifications interrompues (effet exact non documenté) |
+| Outils DevOps (GitLab, Jenkins, Artifactory) | entre eux | Les applications tournent toujours, mais aucune livraison n'est possible, pas même un correctif urgent |
+| Serveurs physiques (4) | — | Répartition non documentée : la panne d'un serveur peut arrêter plusieurs composants à la fois |
+
+**Forces.**
+
+- Les couches et les applications sont bien séparées : chaque
+  application a ses propres services et sa propre base de données ; seule
+  la passerelle est commune (cartographie, page 3).
+- L'inventaire est précis et le nommage régulier (zone ou application,
+  rôle, numéro, par exemple GSF-BACK-002) : c'est une bonne base pour
+  décrire l'infrastructure sous forme de code.
+- Les outils de base d'une chaîne DevOps sont déjà en place : gestion du
+  code (GitLab), intégration continue (Jenkins), stockage des artefacts
+  (Artifactory) et configuration automatisée (Ansible).
+
+**Points faibles.**
+
+- Aucune redondance : chaque composant n'existe qu'en un exemplaire, et
+  la passerelle WFR-001 est un point unique de défaillance commun aux
+  deux applications. Le rapport annuel relie lui-même les lenteurs de
+  GlossaLearn au « manque de redondance » de l'infrastructure (page 3).
+- Aucun lien automatisé entre les outils DevOps et les serveurs : les
+  déploiements sont manuels (S08 et S11, section 2.1).
+- Des éléments manquent à l'inventaire : l'environnement d'intégration,
+  où ont lieu S08 et S09 ; la supervision, dont le rapport annuel
+  confirme l'« absence de tableau de bord centralisé » (page 8) ; la
+  sauvegarde.
+- La documentation est incohérente ou incomplète : Redis, présenté comme
+  un cache, n'est relié qu'au service des exercices, pour des
+  notifications ; Ansible n'est relié qu'à Artifactory ; la cartographie
+  annonce une « exécution automatique » des tests d'intégration, alors
+  que le schéma organisationnel les montre manuels (S09) ; aucune version
+  de logiciel n'est indiquée.
+
+**Risques.**
+
+- Panne de la passerelle ou d'un serveur physique : plusieurs services,
+  voire les deux applications, s'arrêtent en même temps. Une défaillance
+  de serveur a déjà causé 90 minutes d'interruption (rapport annuel,
+  page 8).
+- Pics de charge de GlossaLearn : un seul exemplaire de chaque service et
+  « absence de mécanisme de scalabilité automatique » (rapport annuel,
+  page 4). Le temps de réponse atteint 30 secondes pour 5 visées, et la
+  disponibilité est tombée à 85 % pour 99,5 % visés lors d'une campagne
+  promotionnelle (page 3).
+- Failles non suivies : sans les versions des logiciels, impossible de
+  savoir si un composant est en fin de support ou touché par une faille
+  connue (CVE, *Common Vulnerabilities and Exposures*).
+
+**À retenir.** Le SI de GlossaPro est bien découpé, mais rien n'y est
+doublé : la passerelle WFR-001, ou la panne de l'un des 4 serveurs
+physiques, peut arrêter plusieurs services d'un coup. Les outils DevOps
+ne sont pas reliés aux serveurs, ce qui confirme les déploiements manuels
+de la section 2.1. Enfin, la carte elle-même est incomplète : ni
+environnement d'intégration, ni supervision, ni sauvegarde, ni versions.
+
+<!-- État visé : à ajouter après l'étape 2, avec la même représentation
+(fiche d'autoévaluation : « Ma cartographie permet de déterminer l'état
+actuel du SI et l'état visé »). -->
 
 ## 3. Analyse des besoins et des problématiques
 
