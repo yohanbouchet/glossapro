@@ -339,22 +339,28 @@ leur répartition n'est pas documentée.
 
 **Points faibles.**
 
-- Aucune redondance : chaque composant n'existe qu'en un exemplaire, et
-  la passerelle WFR-001 est un point unique de défaillance commun aux
-  deux applications. Le rapport annuel relie lui-même les lenteurs de
-  GlossaLearn au « manque de redondance » de l'infrastructure (page 3).
+- Aucune redondance dans l'inventaire : chaque composant n'existe qu'en
+  un exemplaire, et la passerelle WFR-001 est un point unique de
+  défaillance commun aux deux applications. Le rapport annuel le
+  reconnaît : « la majorité des composants critiques de notre SI ne sont
+  pas redondants » (page 4) ; il relie aussi les lenteurs de GlossaLearn
+  à ce « manque de redondance » (page 3).
 - Aucun lien automatisé entre les outils DevOps et les serveurs : les
   déploiements sont manuels (S08 et S11, section 2.1).
 - Des éléments manquent à l'inventaire : l'environnement d'intégration,
-  où ont lieu S08 et S09 ; la supervision, dont le rapport annuel
-  confirme l'« absence de tableau de bord centralisé » (page 8) ; la
-  sauvegarde.
+  où ont lieu S08 et S09 (la cartographie cite un environnement de
+  « staging », page 3, sans doute le même, mais aucune machine ne lui
+  correspond) ; la supervision, dont le rapport annuel confirme
+  l'« absence de tableau de bord centralisé » (page 8) ; la sauvegarde,
+  qu'aucun document ne décrit.
 - La documentation est incohérente ou incomplète : Redis, présenté comme
   un cache, n'est relié qu'au service des exercices, pour des
-  notifications ; Ansible n'est relié qu'à Artifactory ; la cartographie
-  annonce une « exécution automatique » des tests d'intégration, alors
-  que le schéma organisationnel les montre manuels (S09) ; aucune version
-  de logiciel n'est indiquée.
+  notifications ; Ansible, censé automatiser « la configuration des
+  serveurs et des environnements » (cartographie, page 3), n'est relié
+  qu'à Artifactory sur le schéma (page 4) ; la cartographie annonce une
+  « exécution automatique » des tests d'intégration, alors que le schéma
+  organisationnel les montre manuels (S09) ; aucune version de logiciel
+  n'est indiquée.
 
 **Risques.**
 
@@ -362,21 +368,31 @@ leur répartition n'est pas documentée.
   voire les deux applications, s'arrêtent en même temps. Une défaillance
   de serveur a déjà causé 90 minutes d'interruption (rapport annuel,
   page 8).
+- Perte de données : elle s'est déjà produite. Après un incident
+  matériel, la récupération des données a pris 4 heures et 3 % des
+  transactions des dernières 24 heures ont été perdues (rapport annuel,
+  page 5) ; une panne de 2 heures a aussi causé une « perte de données
+  importante » (page 4). Or aucun document ne décrit de sauvegarde : ni
+  ce qui est sauvegardé, ni à quelle fréquence, ni où, ni si une
+  restauration a déjà été testée. Le rapport annuel demande lui-même des
+  « mécanismes de récupération automatisés » (page 5).
 - Pics de charge de GlossaLearn : un seul exemplaire de chaque service et
   « absence de mécanisme de scalabilité automatique » (rapport annuel,
   page 4). Le temps de réponse atteint 30 secondes pour 5 visées, et la
   disponibilité est tombée à 85 % pour 99,5 % visés lors d'une campagne
-  promotionnelle (page 3).
+  promotionnelle, ce qui a coûté 5 % des abonnements du trimestre
+  (page 3).
 - Failles non suivies : sans les versions des logiciels, impossible de
   savoir si un composant est en fin de support ou touché par une faille
   connue (CVE, *Common Vulnerabilities and Exposures*).
 
-**À retenir.** Le SI de GlossaPro est bien découpé, mais rien n'y est
-doublé : la passerelle WFR-001, ou la panne de l'un des 4 serveurs
-physiques, peut arrêter plusieurs services d'un coup. Les outils DevOps
-ne sont pas reliés aux serveurs, ce qui confirme les déploiements manuels
-de la section 2.1. Enfin, la carte elle-même est incomplète : ni
-environnement d'intégration, ni supervision, ni sauvegarde, ni versions.
+**À retenir.** Le SI de GlossaPro est bien découpé, mais aucun composant
+n'est doublé dans l'inventaire : la passerelle WFR-001, ou la panne de
+l'un des 4 serveurs physiques, peut arrêter plusieurs services d'un coup,
+et des données ont déjà été perdues. Les outils DevOps ne sont pas reliés
+aux serveurs, ce qui confirme les déploiements manuels de la section 2.1.
+Enfin, la carte elle-même est incomplète : ni environnement
+d'intégration, ni supervision, ni sauvegarde, ni versions.
 
 <!-- État visé : à ajouter après l'étape 2, avec la même représentation
 (fiche d'autoévaluation : « Ma cartographie permet de déterminer l'état
