@@ -183,7 +183,42 @@ points faibles, risques. -->
 
 ### 2.3 Stack technologique
 
-<!-- À rédiger (étape 1c) : forces, points faibles, risques. -->
+**Outils par processus.** Le tableau range les outils cités dans les
+documents selon les neuf étapes du cycle DevOps décrites par GitLab
+([The DevOps lifecycle](https://about.gitlab.com/topics/devops/)) : plan,
+create, verify, package, secure, release, configure, monitor, govern. Ce
+découpage a été préféré aux quatre phases de Microsoft (planning,
+development, delivery, operations), trop larges pour situer chaque
+outil, et il correspond à l'outil de gestion du code déjà en place chez
+GlossaPro. Les processus d'exploitation qu'il ne couvre pas (backup,
+gestion des incidents) sont ajoutés à la fin.
+
+| Étape du cycle | Étapes S01-S11 | Outil cité | Automatisé | Constat | Source |
+|---|---|---|---|---|---|
+| Plan | S01 | Jira | Non | Ticket avec spécifications, critères d'acceptation et priorités | Schéma organisationnel, p. 5 |
+| Create | S02 | GitLab (Git) | Non (travail humain) | Code, commits et pushes dans le dépôt Git | Schéma, p. 5 ; cartographie, p. 3 |
+| Verify | S05, S09 | Jenkins (S05) ; aucun pour S09 | S05 oui ; S09 non | Unit tests automatiques ; integration tests manuels, alors que la cartographie les dit automatiques | Schéma, p. 6-7 ; cartographie, p. 3 |
+| Package | S04, S06 | Jenkins, Artifactory | Oui | Build et publication des artifacts ; synchronisation GitLab-Jenkins « souvent défaillante » | Schéma, p. 6 ; rapport annuel, p. 9 |
+| Secure | — | Aucun | Non | Tests de sécurité manuels ; 15 failles critiques à la dernière analyse | Rapport annuel, p. 4 |
+| Release | S03, S07, S08, S10, S11 | Aucun outil dédié ; e-mail pour S07 et S10 | Non | Tags, changelog et guides d'installation faits à la main (S03) ; notifications « par e-mail ou via un autre canal » ; deployment (S08) et release (S11) manuels | Schéma, p. 5, 7 et 8 |
+| Configure | — | Ansible ; outils propriétaires des Ops | En partie | Ansible n'est relié qu'à Artifactory ; les Ops utilisent des outils de configuration qui « ne sont pas compatibles avec Git » et rangent leurs scripts sur un serveur | Cartographie, p. 3-4 ; rapport annuel, p. 7 |
+| Monitor | — | Outil non nommé | — | Système « limité », indicateurs « dispersés », aucun dashboard centralisé ; incidents détectés après une heure | Rapport annuel, p. 4 et 8 |
+| Govern | Avant S11 | Aucun | Non | Validations manuelles et approbation par 5 personnes, sans outil ni traçabilité décrits | Rapport annuel, p. 9 |
+| Backup | — | Aucun | — | Aucun document ne décrit de backup, malgré des pertes de données | Rapport annuel, p. 4-5 |
+| Gestion des incidents | — | Aucun | — | Aucun outil ni processus décrit ; résolution en 4 h en moyenne | Rapport annuel, p. 8 |
+
+**À retenir sur les outils.** Les briques de base existent (Jira, GitLab,
+Jenkins, Artifactory, Ansible), mais elles ne couvrent que le milieu de
+la chaîne (create, verify en partie, package). Les étapes secure,
+release, govern, backup et gestion des incidents n'ont aucun outil, et la
+configuration est éclatée entre Ansible, des outils propriétaires et des
+scripts non versionnés. Le rapport annuel signale lui-même la
+« multiplicité des outils » et leurs « problèmes d'intégration »
+(page 9) : la cible devra réduire le nombre d'outils plutôt que
+l'augmenter, en partant de ceux déjà en place.
+
+<!-- À rédiger (étape 1c) : versions des logiciels, forces, points
+faibles, risques de la stack applicative. -->
 
 ### 2.4 Pratiques de sécurité et de gestion des données
 
