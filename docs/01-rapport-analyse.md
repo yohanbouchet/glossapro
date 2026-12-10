@@ -75,7 +75,7 @@ Phase 1, développement et CI (Continuous Integration) : le Product Owner
 crée un ticket Jira (S01), le développeur code dans GitLab (S02), puis
 prépare la release à la main (S03, 1 h) ; Jenkins construit le code (S04,
 30 min), lance les unit tests (S05, 1 h) et publie l'artifact sur
-Artifactory (S06, 30 min). Phase 2, tests en environnement d'intégration :
+Artifactory (S06, 30 min). Phase 2, tests en integration environment :
 le développeur prévient l'Integration Team (S07, 15 min), qui fait le
 deployment de l'application (S08, 1 h) puis la teste (S09, 2 h) ; en cas
 d'échec, le travail retourne au développeur (S02). Phase 3, passage en
@@ -102,32 +102,32 @@ automatisées.
   approbations portent sur les « demandes de déploiement ». Leur place
   exacte n'est pas documentée (le même rapport indique aussi que « chaque
   étape du processus de livraison implique une validation manuelle ») ;
-  elle ne change pas l'estimation du délai, car les attentes
+  elle ne change pas l'estimation du lead time, car les attentes
   s'additionnent.
 - Ces attentes s'ajoutent aux durées des étapes, que le schéma
   organisationnel donne sans les inclure.
-- Les durées sont des moyennes, et les autres attentes entre étapes ne sont
-  pas chiffrées : le délai réel est donc au moins égal à l'estimation. Le
-  guide DORA indique qu'une faible précision des données suffit en général
-  pour une première cartographie.
-- Le change lead time de DORA va « du commit dans
-  le gestionnaire de versions au déploiement en production »
-  ([métriques DORA](https://dora.dev/guides/dora-metrics/)). Il n'est pas
-  mesuré chez GlossaPro, et l'estimation ci-dessus n'en couvre qu'une
-  partie : l'attente entre le commit (S02) et la préparation de la release
-  (S03) n'est pas documentée.
+- Les durées sont des moyennes, et les autres attentes entre étapes ne
+  sont pas chiffrées : le lead time réel est donc au moins égal à
+  l'estimation. Le guide DORA indique qu'une faible précision des données
+  suffit en général pour une première cartographie.
+- Le change lead time de DORA va « du commit dans le gestionnaire de
+  versions au déploiement en production » ([métriques
+  DORA](https://dora.dev/guides/dora-metrics/)). Il n'est pas mesuré chez
+  GlossaPro, et l'estimation ci-dessus n'en couvre qu'une partie :
+  l'attente entre le commit (S02) et la préparation de la release (S03)
+  n'est pas documentée.
 - La cartographie a été établie à partir des documents, sans atelier avec
   les équipes. DORA recommande de la construire avec une équipe
   transverse : elle sera à confirmer en atelier au lancement de la
   transformation.
 
-**Recovery value stream.** Le guide DORA conseille de cartographier
-aussi le recovery value stream (chaîne de réparation après incident) :
-le chemin suivi entre la détection d'un incident et le retour à un service
-normal. Il se rattache aux indicateurs de stabilité de DORA, dont le
-taux d'échec des changements et le temps de rétablissement après un
-deployment raté. Les documents ne le décrivent pas étape par étape, mais
-le rapport annuel donne les données suivantes.
+**Recovery value stream.** Le guide DORA conseille de cartographier aussi
+le recovery value stream (chaîne de réparation après incident) : le chemin
+suivi entre la détection d'un incident et le retour à un service normal.
+Il se rattache aux indicateurs de stabilité de DORA, dont le change fail
+rate et le failed deployment recovery time (temps de rétablissement après
+un deployment raté). Les documents ne le décrivent pas étape par étape,
+mais le rapport annuel donne les données suivantes.
 
 | Phase | Donnée disponible (rapport annuel) |
 |---|---|
@@ -142,8 +142,8 @@ Deux remarques :
 
 - Le temps moyen de résolution (4 h) porte sur tous les incidents, y
   compris ceux qui ne demandent aucune modification du code (attaque,
-  panne matérielle). DORA mesure plus précisément le temps de
-  rétablissement après un deployment raté, que GlossaPro ne distingue pas.
+  panne matérielle). DORA mesure plus précisément le failed
+  deployment recovery time, que GlossaPro ne distingue pas.
 - Le chemin d'un hotfix pose problème dans les deux cas
   possibles : s'il passe par les validations et les cinq approbations, il
   attend environ 27 h ; s'il les contourne, il échappe aux contrôles de la
@@ -151,25 +151,25 @@ Deux remarques :
 
 **Points de friction.** Ceux de la chaîne de livraison sont classés selon
 les catégories du guide DORA : attentes, handoffs entre équipes,
-goulots d'étranglement, auxquels s'ajoutent les tâches manuelles
-répétitives et les reprises (travail à refaire). Ceux du recovery value
-stream portent sur la détection, le rétablissement et la traçabilité.
+bottlenecks, auxquels s'ajoutent les tâches manuelles répétitives et
+le rework (travail à refaire). Ceux du recovery value
+stream portent sur la détection, le recovery et la traçabilité.
 
 | N° | Point de friction | Catégorie | Preuve |
 |---|---|---|---|
 | F1 | Préparation manuelle de la release (guide d'installation, tags, changelog) | Tâche manuelle répétitive | S03, 1 h à chaque release |
 | F2 | Handoffs entre équipes par notification manuelle | Handoff | S07 et S10 ; erreurs de communication : 4 h de retard au dernier deployment majeur (rapport annuel) |
 | F3 | Deployment en intégration et release en production manuels | Tâche manuelle répétitive | S08 et S11, 1 h chacun |
-| F4 | Integration tests manuels, en fin de chaîne | Goulot et reprise | S09, 2 h ; retour à S02 en cas d'échec ; l'Integration Team (2 personnes) porte 3 h 15 des 7 h 30 de process time (43 %) |
+| F4 | Integration tests manuels, en fin de chaîne | Bottleneck et rework | S09, 2 h ; retour à S02 en cas d'échec ; l'Integration Team (2 personnes) porte 3 h 15 des 7 h 30 de process time (43 %) |
 | F5 | Validations manuelles et approbation par cinq personnes | Attente | Environ 27 h en moyenne (rapport annuel) |
-| F6 | Synchronisation instable entre GitLab et Jenkins | Reprise | 15 % des builds en erreur au dernier deployment (rapport annuel) |
+| F6 | Synchronisation instable entre GitLab et Jenkins | Rework | 15 % des builds en erreur au dernier deployment (rapport annuel) |
 | F7 | Détection tardive des incidents | Détection | Attaque et panne d'un serveur détectées après une heure ; aucun dashboard centralisé (rapport annuel) |
-| F8 | Rétablissement lent | Rétablissement | 4 h en moyenne pour un objectif de 1 h ; restore des données en 4 h, avec 3 % de transactions perdues (rapport annuel) |
+| F8 | Recovery lent | Recovery | 4 h en moyenne pour un objectif de 1 h ; restore des données en 4 h, avec 3 % de transactions perdues (rapport annuel) |
 | F9 | Chemin des hotfixes non défini | Traçabilité et attente | Non documenté : environ 27 h d'attente par la chaîne normale, aucun contrôle en dehors |
-| F10 | Défauts découverts en production | Reprise | 10 bugs critiques après le dernier deployment ; 40 % des tests automatisés pour un objectif de 80 % (rapport annuel) |
+| F10 | Défauts découverts en production | Rework | 10 bugs critiques après le dernier deployment ; 40 % des tests automatisés pour un objectif de 80 % (rapport annuel) |
 
-**À retenir.** Le délai de livraison vient surtout des attentes et des
-handoffs entre équipes, pas du travail lui-même : environ 78 % du délai
+**À retenir.** Le lead time vient surtout des attentes et des
+handoffs entre équipes, pas du travail lui-même : environ 78 % du lead time
 estimé est de l'attente. Seule la partie confiée à Jenkins (S04 à S06) est
 automatisée, et l'Integration Team, avec deux personnes, concentre près de
 la moitié du process time. Côté stabilité, un incident est détecté
@@ -229,7 +229,7 @@ flowchart TB
     ANS["INT-ANS · Ansible"]
   end
   subgraph ABS["Absents de l'inventaire"]
-    INTEG["environnement d'intégration"]
+    INTEG["integration environment"]
     SUP["monitoring"]
     SAV["backup"]
   end
@@ -288,7 +288,7 @@ MongoDB (GSL-DB-001), et le service des exercices envoie des
 notifications vers le cache Redis (GSL-RED-001). Côté outils, GitLab
 déclenche les pipelines de Jenkins, qui range et récupère les artifacts
 dans Artifactory ; Ansible n'est relié qu'à Artifactory. Les artifacts
-sont installés à la main dans l'environnement d'intégration (S08), absent
+sont installés à la main dans l'integration environment (S08), absent
 de l'inventaire, puis en production (S11). Aucun outil de monitoring ni
 de backup n'est inventorié.
 
@@ -348,7 +348,7 @@ leur répartition n'est pas documentée.
   à ce « manque de redondance » (page 3).
 - Aucun lien automatisé entre les outils DevOps et les serveurs : le
   deployment (S08) et la release (S11) sont manuels (section 2.1).
-- Des éléments manquent à l'inventaire : l'environnement d'intégration,
+- Des éléments manquent à l'inventaire : l'integration environment,
   où ont lieu S08 et S09 (la cartographie cite un environnement de
   « staging », page 3, sans doute le même, mais aucune machine ne lui
   correspond) ; le monitoring, dont le rapport annuel confirme
@@ -392,8 +392,8 @@ n'est doublé dans l'inventaire : l'API gateway WFR-001, ou la panne de
 l'un des 4 serveurs physiques, peut arrêter plusieurs services d'un coup,
 et des données ont déjà été perdues. Les outils DevOps ne sont pas reliés
 aux serveurs, ce qui confirme le deployment et la release manuels de la
-section 2.1. Enfin, la carte elle-même est incomplète : ni environnement
-d'intégration, ni monitoring, ni backup, ni versions.
+section 2.1. Enfin, la carte elle-même est incomplète : ni integration
+environment, ni monitoring, ni backup, ni versions.
 
 <!-- État visé : à ajouter après l'étape 2, avec la même représentation
 (fiche d'autoévaluation : « Ma cartographie permet de déterminer l'état
