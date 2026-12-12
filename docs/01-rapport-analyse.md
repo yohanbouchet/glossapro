@@ -303,8 +303,97 @@ scripts non versionnés. Le rapport annuel signale lui-même la
 (page 9) : la cible devra réduire le nombre d'outils plutôt que
 l'augmenter, en partant de ceux déjà en place.
 
-<!-- À rédiger (étape 1c) : versions des logiciels, forces, points
-faibles, risques de la stack applicative. -->
+**Versions et cycle de vie.** Aucun document de GlossaPro ne donne la
+version des logiciels utilisés : impossible de savoir s'ils sont encore
+maintenus ni s'ils ont des failles connues. Le tableau indique donc, pour
+chaque composant, la dernière version publiée, la version à viser et la
+date de fin de support de cette version. Les recommandations sont des
+cibles, à confirmer par un inventaire des versions réelles.
+
+| Composant | Machine | Version chez GlossaPro | Dernière version | Version recommandée | Fin de support | Licence |
+|---|---|---|---|---|---|---|
+| Java (JDK) | GSL-BACK-001 | Non documentée | 27.0.1 (non LTS : 6 mois de support) | 25 LTS (Eclipse Temurin) | 30/09/2033 | GPL v2 avec exception (OpenJDK) ; Temurin gratuit |
+| Spring Boot | GSL-BACK-001 | Non documentée | 4.2.0 | 4.2 (Java 17 à 27) | 31/12/2027 (support gratuit) | Apache 2.0 |
+| Angular | GSL-FRONT-001 | Non documentée | 22.3.3 | 22 | 30/06/2028 | MIT |
+| Node.js | GSF-BACK-001 | Non documentée | 26.15.0 | 26 LTS | 30/04/2029 | MIT |
+| React | GSF-FRONT-001 | Non documentée | 19.3.1 | 19 | Aucune date publiée ; failles corrigées sur toutes les versions majeures touchées | MIT |
+| Python | GSF-BACK-002, GSL-BACK-002 | Non documentée | 3.15.3 | 3.14 (la plus récente acceptée par TensorFlow) | 31/10/2030 | PSF |
+| TensorFlow | GSF-BACK-002 | Non documentée | 2.22.0 (30/11/2026) | 2.22 | Aucune date trouvée | Apache 2.0 |
+| Flask | GSL-BACK-002 | Non documentée | 3.1.3 | 3.1 | Seule la dernière version reçoit des correctifs | BSD 3 |
+| PostgreSQL | GSF-DB-001 | Non documentée | 19.0 (19/11/2026) | 18, puis 19 après ses premières versions correctives | 14/11/2030 (18) | PostgreSQL (open source) |
+| MongoDB | GSL-DB-001 | Non documentée | 9.0.9 | 9.0 | 31/10/2031 | SSPL (édition Community) |
+| Redis | GSL-RED-001 | Non documentée | 8.12.2 | 8.12 | Aucune date publiée | Depuis Redis 8 : au choix RSALv2, SSPLv1 ou AGPLv3 ; BSD jusqu'à la 7.2 |
+| GitLab | INT-GIT | Non documentée (édition inconnue) | 19.6.3 | 19.6, à mettre à jour chaque mois | 18/02/2027 | MIT (Community Edition) ; propriétaire pour les fonctions de l'Enterprise Edition |
+| Jenkins | INT-JEN | Non documentée | 2.594 (hebdomadaire) | 2.580 LTS | Jusqu'à la ligne LTS suivante | MIT |
+| Artifactory | INT-ART | Non documentée (édition inconnue) | 7.173.18 | 7.173 | 26/04/2028 | Propriétaire ; l'édition gratuite (OSS) ne gère que Maven, Gradle, Ivy, SBT et Generic |
+| Ansible | INT-ANS | Non documentée | ansible-core 2.22.1 | ansible-core 2.22 | 31/05/2028 | GPL v3 |
+| API gateway | WFR-001 | Produit non nommé | — | — | — | — |
+
+Sources, consultées le 12/12/2026 : [endoflife.date](https://endoflife.date/)
+pour les dates de fin de support et les dernières versions ; PyPI pour
+[TensorFlow](https://pypi.org/project/tensorflow/) (versions de Python
+acceptées) et [Flask](https://pypi.org/project/Flask/) ;
+[politique de versions de Pallets](https://palletsprojects.com/versions)
+(Flask) ; [politique de versions de
+React](https://react.dev/community/versioning-policy) ; [prérequis de
+Spring Boot](https://docs.spring.io/spring-boot/system-requirements.html) ;
+[matrice des éditions de
+JFrog](https://docs.jfrog.com/installation/docs/feature-comparison-matrix-for-self-mangaged-jpds) ;
+fichiers de licence des dépôts officiels.
+
+Ces dates montrent le rythme à suivre. GitLab sort une version par mois,
+et ne corrige que les trois dernières ; Angular publie une version majeure
+tous les six mois ; le support gratuit d'une version de Spring Boot dure
+environ treize mois. Plusieurs versions récentes ne sont déjà plus
+maintenues : Angular 20 depuis le 28/11/2026, Spring Boot 3.5 en support
+gratuit depuis le 30/06/2026 ; Spring Boot 4.0 le sera le 31/12/2026 et
+Node.js 22 le 30/04/2027. Les composants dépendent aussi les uns des
+autres : TensorFlow 2.22 n'accepte pas encore Python 3.15, et Spring
+Boot 4.2 demande au moins Java 17.
+
+**Forces.**
+
+- Tous les composants sont encore maintenus par leurs éditeurs : aucun
+  n'est à abandonner pour cette raison.
+- Chaque application sépare l'interface, les services et les données,
+  et GlossaLearn dispose déjà d'un cache (Redis).
+- La plupart des licences sont open source et permissives (MIT,
+  Apache 2.0, BSD, PostgreSQL) : pas de coût de licence pour ces briques.
+
+**Points faibles.**
+
+- Aucune version n'est documentée : ni les fins de support ni les failles
+  connues ne peuvent être vérifiées, alors que la dernière analyse a
+  trouvé 15 failles critiques (rapport annuel, p. 4).
+- La stack est hétérogène : trois langages (Java, JavaScript ou TypeScript, Python), deux
+  frameworks frontend et deux moteurs de base de données pour onze
+  développeurs. Chaque technologie demande sa propre chaîne de build, de
+  tests et de mises à jour.
+- Les mises à jour sont manuelles (section 2.1), alors que les rythmes de
+  publication sont rapides : elles ne peuvent pas suivre.
+- Deux licences sont plus restrictives que les autres : SSPL pour
+  MongoDB ; RSALv2, SSPLv1 ou AGPLv3 pour Redis 8. Leurs conditions sont à
+  faire vérifier, et des alternatives seront comparées en section 4.
+- Les éditions de GitLab et d'Artifactory ne sont pas connues. Comme
+  l'édition gratuite d'Artifactory ne gère ni les paquets npm ni les
+  paquets Python, une édition payante est probable (hypothèse).
+
+**Risques.**
+
+- Une version sans support ne reçoit plus de correctifs de sécurité :
+  ses failles restent ouvertes.
+- Une montée de version faite dans l'urgence, quand le support s'arrête,
+  peut casser l'application (incompatibilités entre composants).
+- Le coût des licences payantes (GitLab, Artifactory) est inconnu et peut
+  peser sur les choix de l'étape 2.
+
+**À retenir sur la stack.** Les technologies sont actuelles et toutes
+maintenues ; le problème n'est pas le choix des briques, mais l'absence
+d'inventaire des versions et de mises à jour automatisées. La première
+action sera un inventaire des composants et de leurs versions (SBOM,
+Software Bill of Materials). Le remplacement éventuel d'un outil, pour
+une raison de licence, de coût ou d'intégration, est comparé à ses
+alternatives en section 4.
 
 ### 2.4 Pratiques de sécurité et de gestion des données
 
