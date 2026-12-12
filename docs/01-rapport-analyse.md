@@ -178,8 +178,94 @@ l'objectif, et le chemin d'un hotfix n'est pas défini.
 
 ### 2.2 Organisation des équipes
 
-<!-- À rédiger (étape 1c) : coordination Dev / Ops, silos ; forces,
-points faibles, risques. -->
+Les quatre équipes techniques (19 personnes) dépendent de Diego,
+responsable infrastructure, lui-même rattaché à Maryam Karim, CTO
+(schéma organisationnel, organigramme p. 2).
+
+| Équipe | Côté | Effectif | Composition et niveaux | Compétences DevOps | Source |
+|---|---|---|---|---|---|
+| GlossaLearn | Dev | 9 | 2 UX designers, 3 backend (Java Spring Boot), 4 frontend (Angular) ; 1 expert, 4 confirmés, 4 débutants | « Limitées » | Schéma, p. 2 |
+| GlossaFlow | Dev | 5 | 1 UX designer, 2 backend (Node.js), 2 frontend (React) ; 3 confirmés, 2 débutants | « Faibles » | Schéma, p. 2-3 |
+| Integration Team | Ops | 2 | 2 confirmés ; deployment en intégration et integration tests | — | Schéma, p. 2-3 |
+| Production Team | Ops | 3 | 1 expert, 2 confirmés ; release en production après notification | — | Schéma, p. 2-3 |
+
+**Forces.**
+
+- Les équipes Dev sont déjà organisées par produit (GlossaLearn,
+  GlossaFlow), chacune avec ses UX designers, ses développeurs backend
+  et frontend (schéma, p. 2) : c'est la base d'équipes capables de
+  livrer leur produit de bout en bout.
+- Dev et Ops ont le même responsable, Diego (organigramme, p. 2) :
+  les arbitrages entre les deux côtés se font à un seul niveau.
+- Les rôles de chaque équipe sont décrits (schéma, p. 3), et deux
+  experts peuvent servir de référents : Ahmed (backend, GlossaLearn) et
+  Mathieu (Production Team).
+- La direction a elle-même identifié les problèmes d'organisation et
+  prévoit de former les équipes à l'automatisation et au cloud (rapport
+  annuel, p. 6 et 10).
+
+**Points faibles.**
+
+- **Silos entre Dev et Ops.** La collaboration est « insuffisante »
+  (rapport annuel, p. 6). Le travail passe d'une équipe à l'autre par
+  deux handoffs manuels, une notification « par e-mail ou via un autre
+  canal de communication » (S07 et S10, schéma p. 7-8). Au dernier
+  deployment majeur, des erreurs de communication ont ajouté 4 h de
+  retard et 20 % de coûts opérationnels (rapport annuel, p. 6).
+- **Un bottleneck humain.** L'Integration Team, avec deux personnes,
+  porte 43 % du process time de la chaîne (section 2.1, F4).
+- **Des compétences DevOps limitées côté Dev.** Les développeurs
+  backend préparent les configurations de deployment sans bien maîtriser
+  la CI/CD ; les développeurs frontend s'arrêtent aux tests locaux
+  (schéma, p. 3). Seuls 40 % des tests sont automatisés, pour un objectif
+  de 80 %, et 60 % des membres Dev et Ops ne maîtrisent pas pleinement
+  les outils cloud (rapport annuel, p. 6).
+- **Deux cultures techniques.** Les Devs travaillent dans Git, les Ops
+  avec des scripts rangés sur un serveur et des outils propriétaires
+  « pas compatibles avec Git » (rapport annuel, p. 7).
+- **Une approbation lourde.** Chaque demande de deployment doit être
+  approuvée par cinq personnes de plusieurs équipes : 24 h de plus en
+  moyenne, parfois plus de 48 h (rapport annuel, p. 9). Selon DORA,
+  l'approbation par des personnes extérieures à l'équipe pèse sur la
+  performance de livraison, sans preuve d'un taux d'échec plus bas ;
+  DORA recommande plutôt la revue par les pairs et des contrôles
+  automatisés ([Streamlining change
+  approval](https://dora.dev/capabilities/streamlining-change-approval/)).
+- **Des rôles absents de l'organigramme.** Le Product Owner de S01 n'y
+  figure pas, ni l'« équipe QA » citée en S07 (sans doute l'Integration
+  Team). Aucun rôle n'est prévu pour la sécurité, le monitoring ou
+  l'on-call. Les deux services Python (GSF-BACK-002, moteur de
+  traduction, et GSL-BACK-002) n'ont pas de développeurs attitrés : les
+  développeurs backend sont décrits en Java et en Node.js (schéma,
+  p. 2-3 ; cartographie, p. 3).
+
+**Risques.**
+
+- **Dépendance à une personne.** Mathieu est le seul expert Ops et
+  Ahmed le seul expert Dev : une absence ou un départ ralentirait
+  fortement la release ou la résolution des incidents.
+- **Cadence bloquée.** Tant que deployment et integration tests passent
+  par deux personnes, livrer plus souvent est impossible, et leur
+  absence arrête la chaîne.
+- **Incidents sans responsable.** Si le moteur de traduction tombe en
+  panne, aucun développeur n'est désigné pour le réparer.
+- **Erreurs des débutants.** Six personnes sur dix-neuf sont débutantes
+  (organigramme, p. 2) ; avec des procédures manuelles et peu
+  documentées, le risque d'erreur humaine augmente, ce que le rapport
+  annuel relève déjà (p. 6).
+- **Transition vers le cloud freinée** par le manque de compétences
+  (rapport annuel, p. 6).
+- **Résistance au changement** (hypothèse, non documentée) : les Ops
+  peuvent craindre de perdre le contrôle de la production, et les Devs
+  de recevoir des tâches d'exploitation qu'ils ne maîtrisent pas.
+
+**À retenir sur l'organisation.** Les équipes sont déjà découpées par
+produit et ont un responsable commun, mais Dev et Ops travaillent en
+silos : passages de relais manuels, outils différents, approbation par
+cinq personnes. Le rythme dépend de quelques personnes (l'Integration
+Team, deux experts), et des rôles manquent (Product Owner, sécurité,
+on-call, services Python). Les compétences DevOps et cloud sont le
+premier frein cité par la direction elle-même.
 
 ### 2.3 Stack technologique
 
@@ -222,7 +308,9 @@ faibles, risques de la stack applicative. -->
 
 ### 2.4 Pratiques de sécurité et de gestion des données
 
-<!-- À rédiger (étape 1c) : forces, points faibles, risques. -->
+<!-- À rédiger (étape 1c) : forces, points faibles, risques. Inclure
+la menace post-quantique (« store now, decrypt later », feuille de route
+de l'UE du 23/06/2025, p. 2, 7 et 8) : décision D17 A. -->
 
 ### 2.5 Cartographie du SI et dépendances entre composants
 
