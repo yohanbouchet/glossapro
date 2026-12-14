@@ -2,12 +2,111 @@
 
 GlossaPro — transformation DevOps · Brouillon
 
+## Synthèse pour la direction
+
+**Le constat.** Les technologies de GlossaPro sont actuelles et
+maintenues ; ce qui freine, c'est la façon de livrer.
+
+- Livraison lente et manuelle : un deployment prend 8 h au lieu des 2 h
+  visées ; environ 70 % des tâches de deployment sont manuelles ; une
+  modification met en moyenne environ 34 h à atteindre la production,
+  dont 24 h d'approbation par cinq personnes.
+- Qualité insuffisante : 40 % des tests sont automatisés (objectif :
+  80 %) ; 10 bugs critiques ont été découverts en production au dernier
+  deployment.
+- Sécurité contrôlée trop tard : 15 failles critiques, dont 5 urgentes,
+  trouvées par des tests manuels.
+- Fiabilité : un incident est détecté après une heure et résolu en 4 h
+  (objectif : 1 h) ; 3 % des transactions d'une journée ont déjà été
+  perdues, et aucun backup n'est décrit.
+- Effet sur les clients : disponibilité de GlossaLearn tombée à 85 %
+  pendant une campagne (objectif : 99,5 %) et 5 % des abonnements du
+  trimestre perdus ; réclamations sur GlossaFlow en hausse de 25 %.
+
+**Les causes.** Des équipes Dev et Ops qui se transmettent le travail
+par messages, une équipe d'intégration de deux personnes qui porte 43 %
+du travail de la chaîne de livraison, et des outils mal reliés entre eux
+(15 % des builds en erreur).
+
+**Les cinq besoins indispensables.** Livrer sans transmission manuelle ;
+tester automatiquement ; contrôler la sécurité à chaque changement ;
+sauvegarder et restaurer de façon testée ; surveiller tout le SI depuis
+un seul endroit.
+
+**Les choix recommandés.** Faire de GitLab, déjà en place, la plateforme
+unique : il porte le pipeline et le stockage des artifacts, à la place
+de Jenkins et d'Artifactory, ce qui réduit le nombre d'outils. Ajouter
+des outils open source et maintenus là où il manque une fonction :
+SonarQube, Trivy et gitleaks pour la sécurité ; pgBackRest pour les
+backups ; Prometheus, Grafana et Loki pour le monitoring. Placer la
+configuration des serveurs dans Git avec Ansible, déjà en place.
+
+**La méthode.** Une transformation progressive, adaptée à une entreprise
+en croissance : d'abord ce qui protège (sécurité, backups, monitoring),
+puis ce qui accélère (pipeline automatisé), enfin ce qui demande une
+montée en compétences (cloud, Kubernetes). Les progrès se mesurent avec
+les 5 métriques DORA et les objectifs que GlossaPro s'est déjà fixés.
+
+**Les obligations à respecter.** Le RGPD (protection des données dès la
+conception, restauration « dans des délais appropriés ») et
+l'accessibilité numérique, obligatoire pour la vente en ligne depuis le
+28/06/2025.
+
 ## 1. Introduction
 
 <!-- Consigne du modèle : présenter le contexte du projet et les objectifs
 de ce rapport ; décrire brièvement le périmètre analysé, les parties
 prenantes concernées, et ce que ce document apporte comme éclairage pour la
 suite de la transformation DevOps. À rédiger en dernier. -->
+
+**Contexte.** GlossaPro édite deux logiciels : GlossaFlow, une solution
+de traduction automatique, et GlossaLearn, un logiciel d'apprentissage
+des langues. Sa croissance rapide a mis en évidence des retards de
+livraison, des pannes et des failles de sécurité, que le rapport annuel
+chiffre. La direction technique a engagé une transformation DevOps et
+demande d'abord un état des lieux.
+
+**Objectifs du rapport.** Évaluer les processus et les pratiques
+actuels, identifier et prioriser les besoins des équipes, et comparer les
+solutions qui peuvent y répondre. Le rapport sert de base commune à la
+direction et aux équipes : il ne décrit pas encore la mise en œuvre.
+
+**Périmètre analysé.**
+
+- Inclus : la chaîne de livraison, du ticket à la production ;
+  l'organisation des équipes Dev et Ops ; la stack technique et ses
+  versions ; la sécurité et la gestion des données ; la cartographie du
+  SI et les dépendances entre composants ; l'accessibilité et l'impact
+  écologique.
+- Hors périmètre : le code des applications (les performances de
+  traitement de GlossaFlow relèvent du développement) ; le budget
+  détaillé, présenté dans le document technique.
+
+**Parties prenantes.**
+
+| Partie prenante | Rôle dans la transformation |
+|---|---|
+| Maryam Karim, CTO | Commanditaire ; valide les orientations et les priorités |
+| Diego Mendez, responsable infrastructure | Responsable des quatre équipes ; référent technique du projet |
+| Équipe GlossaLearn (9 personnes) et équipe GlossaFlow (5 personnes) | Développent les applications ; premières utilisatrices du pipeline |
+| Integration Team (2 personnes) et Production Team (3 personnes) | Déploient et exploitent aujourd'hui ; leur rôle évolue avec l'automatisation |
+| Clients et utilisateurs, dont les élèves et les personnes en situation de handicap | Subissent les pannes et les lenteurs ; concernés par l'accessibilité |
+
+**Sources et méthode.** L'analyse s'appuie sur les trois documents
+fournis par la direction : le rapport annuel, le schéma organisationnel
+et la cartographie du SI. La chaîne de livraison est analysée par un
+value stream mapping ; les pratiques sont comparées à des références
+reconnues (DORA, ANSSI, OWASP, NIST, RGPD, RGAA, RGESN) ; les solutions
+sont comparées avec une matrice de décision pondérée. Quand une
+information manque dans les documents, une hypothèse est écrite comme
+telle, à faire valider avec le responsable infrastructure.
+
+**Suite de la transformation.** Ce rapport prépare deux documents : le
+document technique, destiné aux équipes DevOps (architecture IaC,
+pipeline, gestion des données, plan de mise en œuvre), et la proposition
+de processus DevOps, destinée à la direction et aux responsables
+(organisation, rôles, accompagnement du changement, critères de
+réussite).
 
 ## 2. Analyse de l'existant
 
@@ -1201,6 +1300,49 @@ L'IaC commence par Ansible, déjà en place. Les changements plus lourds
 évidence les priorités d'action ; introduire les orientations développées
 dans le document technique et la proposition de processus DevOps. À
 rédiger en dernier. -->
+
+**Principaux constats.** Les briques techniques de GlossaPro sont
+actuelles et maintenues, mais leurs versions ne sont pas suivies. Les
+difficultés viennent de la manière de livrer et d'exploiter : des
+transmissions manuelles entre équipes, seulement 3 étapes automatisées
+sur 11 (build, unit tests et publication), des contrôles de sécurité
+manuels, aucun backup décrit et un monitoring limité. Ces faiblesses
+expliquent les chiffres du rapport annuel : deployments quatre fois plus
+longs que prévu, incidents résolus en 4 h au lieu d'une heure, données
+perdues et clients mécontents.
+
+**Priorités d'action.** Elles sont classées de la plus urgente à la
+plus longue à mettre en place : protéger d'abord, accélérer ensuite,
+transformer enfin.
+
+| Priorité | Action | Besoins | Outils retenus (section 4) |
+|---|---|---|---|
+| 1 | Corriger les 5 failles urgentes ; sortir les secrets des scripts et les détecter à chaque commit | B3 | Variables protégées de GitLab, gitleaks |
+| 1 | Mettre en place des backups automatisés et un test de restore régulier | B4 | pgBackRest, copie chiffrée hors site |
+| 1 | Centraliser le monitoring et les alertes | B5 | Prometheus, Grafana, Loki |
+| 2 | Automatiser la chaîne, du commit à l'integration environment, avec tests et contrôles de sécurité | B1, B2, B3 | GitLab CI, SonarQube, Trivy |
+| 2 | Placer les scripts et la configuration des Ops dans Git | B6 | Ansible |
+| 2 | Remplacer les cinq approbations par des contrôles automatiques et une revue proportionnée au risque ; définir le chemin des hotfixes | B7, B9 | GitLab CI (merge request acceptée seulement si le pipeline réussit) |
+| 3 | Regrouper les outils : registries de GitLab à la place d'Artifactory, arrêt de Jenkins | B10 | GitLab |
+| 3 | Auditer l'accessibilité et la contrôler à chaque livraison | B12 | Audit RGAA, axe-core |
+| 3 | Doubler les composants critiques et répartir la charge | B8 | Ansible, load balancer |
+| 3 | Former les équipes (tests automatisés, IaC, cloud) | B11 | — |
+| 4 | Piloter l'infrastructure par API, coffre de secrets, réduction de l'empreinte écologique, inventaire cryptographique | B6, B3, B13, B14 | OpenTofu, OpenBao, mesures RGESN |
+
+Chaque action sera suivie avec les indicateurs de la section 3.3 : les
+5 métriques DORA et les objectifs du rapport annuel.
+
+**Orientations pour la suite.**
+
+- Le document technique détaillera l'architecture IaC, le pipeline
+  cible, la gestion sécurisée des données et le plan de mise en œuvre,
+  avec son calendrier, ses responsables et ses ressources.
+- La proposition de processus DevOps décrira l'organisation cible des
+  équipes, leurs rôles et leurs rituels, les quick wins, l'accompagnement
+  du changement et la formation, ainsi que les critères d'évaluation de
+  la transformation.
+- Les hypothèses signalées dans ce rapport seront validées avec le
+  responsable infrastructure avant la mise en œuvre.
 
 ## Annexes
 
