@@ -702,6 +702,234 @@ situation de handicap (PSH), impact écologique ; indicateurs pertinents
 pour évaluer la performance des processus actuels. La page Livrables
 demande aussi des recommandations pour l'inclusion des PSH. -->
 
+Les besoins ci-dessous découlent des constats de la section 2 et des
+points de friction F1 à F10 (section 2.1). Ils sont écrits du point de
+vue de ceux qui les expriment ; les solutions sont comparées en
+section 4.
+
+### 3.1 Besoins des équipes Dev et Ops, priorisés
+
+Un besoin **fonctionnel** décrit ce que les équipes ou les clients
+doivent pouvoir faire (« livrer une correction dans la journée ») ; un
+besoin **technique** décrit une capacité du système qui le rend possible
+(« un pipeline sans étape manuelle »).
+
+Les priorités suivent la méthode MoSCoW du DSDM Agile Project Framework.
+Un besoin est *Must have* si, sans lui, la transformation n'a plus de
+sens ; s'il existe un contournement, même manuel et pénible, il est
+*Should have* ou *Could have* ; *Won't have this time* signale ce qui
+est volontairement laissé hors de cette première étape. Le DSDM
+recommande de ne pas consacrer plus d'environ 60 % de l'effort aux
+*Must have* : l'effort de chaque besoin sera estimé à l'étape de
+conception, et cette règle vérifiée à ce moment-là.
+
+| N° | Besoin | Exprimé par | Type | Constat d'origine | Priorité |
+|---|---|---|---|---|---|
+| B1 | Livrer du commit à la production sans transmission manuelle entre équipes | Dev et Ops | Fonctionnel | F1, F2, F3 ; 70 % des tâches de deployment manuelles ; deployment en 8 h pour 2 h visées (rapport annuel, p. 3 et 6) | Must |
+| B2 | Détecter les défauts avant la production, par des tests automatisés à chaque changement | Dev | Technique | F4, F10 ; 40 % de tests automatisés pour 80 % visés ; 10 bugs critiques découverts en production (p. 6) | Must |
+| B3 | Détecter automatiquement les failles, les composants obsolètes et les secrets publiés, à chaque changement | Dev et Ops | Technique | 15 failles critiques, dont 5 urgentes, trouvées par des tests manuels (p. 4) ; versions non documentées (sections 2.3 et 2.4) | Must |
+| B4 | Restaurer les données rapidement et sans perte, avec des backups automatisés et des restores testés | Ops et direction | Fonctionnel | F8 ; restore en 4 h et 3 % des transactions des dernières 24 h perdues (p. 4-5) ; aucun backup décrit (section 2.4) | Must |
+| B5 | Voir l'état de tout le SI en un seul endroit et être alerté avant les utilisateurs | Ops | Fonctionnel | F7 ; attaque et panne serveur détectées après une heure ; indicateurs dispersés (p. 4 et 8) | Must |
+| B6 | Partager un même dépôt Git pour le code, les scripts et la configuration de l'infrastructure | Ops | Technique | Scripts des Ops sur un serveur, hors de Git ; outils de configuration propriétaires incompatibles avec Git (p. 7) | Should |
+| B7 | Remplacer les cinq approbations manuelles par des contrôles automatiques et une revue proportionnée au risque | Dev et Ops | Fonctionnel | F5 ; 24 h ajoutées en moyenne, plus de 48 h en période chargée (p. 9) | Should |
+| B8 | Absorber les pics de charge sans dégrader le service | Direction et clients | Fonctionnel | GlossaLearn : 30 s de réponse pour 5 s visées, 85 % de disponibilité pour 99,5 % visés, 5 % des abonnements perdus ; 4 serveurs physiques sans redondance ni scalabilité automatique (p. 3-4) | Should |
+| B9 | Disposer d'un chemin de hotfix court et tracé | Dev et Ops | Fonctionnel | F9 ; chemin non documenté (section 2.1) | Should |
+| B10 | Des outils de la chaîne bien intégrés, sans synchronisation fragile | Dev et Ops | Technique | F6 ; 15 % des builds en erreur ; résolution des incidents allongée de 30 % (p. 9) | Should |
+| B11 | Monter en compétences sur les tests automatisés, le cloud et l'IaC | Dev et Ops | Fonctionnel | 60 % des équipes ne maîtrisent pas pleinement le cloud (p. 6) ; 6 débutants (section 2.2) | Should |
+| B12 | Rendre GlossaLearn et GlossaFlow accessibles aux personnes en situation de handicap, et le vérifier à chaque livraison | Clients et direction | Fonctionnel | Aucune information sur l'accessibilité actuelle ; obligation légale (section 3.4) | Should |
+| B13 | Réduire l'empreinte environnementale de l'infrastructure et de la CI | Direction | Technique | Aucune mesure de consommation documentée (section 3.4) | Could |
+| B14 | Préparer la cryptographie post-quantique (inventaire des algorithmes, agilité cryptographique) | Ops et direction | Technique | Section 2.4 | Could |
+
+**Won't have this time.** Trois sujets sont volontairement laissés hors
+de cette première étape :
+
+- la migration complète vers un cloud public : 60 % des équipes ne
+  maîtrisent pas encore le cloud (rapport annuel, p. 6), et le besoin
+  B8 peut d'abord être traité par la redondance et la scalabilité ;
+- la réécriture du code des applications pour accélérer la traduction
+  (15 minutes par document pour 5 visées, p. 3) : c'est un chantier de
+  développement ; la transformation DevOps apporte la mesure (B5) qui
+  permettra de trouver la cause ;
+- le niveau *elite* de DORA dès la première année : le rapport DORA
+  2024 conseille de viser l'amélioration, pas forcément ce niveau
+  (p. 14).
+
+**Pourquoi B4 et B5 sont *Must have*.** Sans eux, aucun contournement :
+des données ont déjà été perdues, et une panne n'est connue qu'une heure
+après. B6 à B12 ont un contournement manuel, coûteux mais possible.
+
+**B12 est *Should have*, mais sous contrainte légale.** Un audit manuel
+peut remplacer le contrôle automatique pendant un temps ; l'obligation
+légale, elle, s'applique déjà (section 3.4).
+
+### 3.2 Problématiques de productivité et de performance
+
+Chaque problématique est formulée comme une question à laquelle la
+conception (document technique et proposition de processus DevOps) devra
+répondre.
+
+| N° | Problématique | Constats chiffrés | Besoins liés |
+|---|---|---|---|
+| P1 | Comment livrer plus vite et plus souvent, sans dépendre de transmissions manuelles entre équipes ? | Deployment en 8 h pour 2 h visées, 12 h au dernier deployment majeur (p. 3) ; lead time estimé à 34 h 30 en moyenne et flow efficiency de 22 % (section 2.1) ; 24 h d'approbation (p. 9) ; cycle de mise à jour allongé de 3 à 5 jours et coût des mises à jour + 20 % (p. 8) | B1, B6, B7, B10 |
+| P2 | Comment trouver les défauts et les failles avant la production ? | 40 % de tests automatisés ; 10 bugs critiques après le dernier deployment et coûts de maintenance + 15 % (p. 6) ; 15 failles critiques (p. 4) ; 15 % des builds en erreur (p. 9) | B2, B3, B10 |
+| P3 | Comment tenir les performances promises aux clients, surtout pendant les pics ? | GlossaFlow : 15 min par document pour 5 visées, réclamations + 25 % (p. 3) ; GlossaLearn : 30 s de réponse pour 5 visées, 85 % de disponibilité pour 99,5 % visés (p. 3) | B5, B8 |
+| P4 | Comment détecter un incident en quelques minutes et rétablir le service en moins d'une heure ? | Détection après 1 h (p. 4 et 8) ; résolution en 4 h pour 1 h visée (p. 8) ; restore en 4 h avec 3 % des transactions perdues (p. 4-5) | B4, B5, B9 |
+| P5 | Comment faire travailler Dev et Ops avec les mêmes outils et les mêmes compétences ? | Scripts hors de Git, outils propriétaires (p. 7) ; 60 % des équipes peu à l'aise avec le cloud (p. 6) ; Integration Team de 2 personnes qui porte 43 % du process time (section 2.1) | B6, B11 |
+
+### 3.3 Indicateurs de performance
+
+**Les 5 métriques DORA.** DORA (DevOps Research and Assessment, programme
+de recherche de Google Cloud) mesure la performance de livraison par
+cinq métriques : trois de débit (*throughput*) et deux d'instabilité.
+Pour chacune, la valeur actuelle vient des documents fournis ; quand
+elle n'est pas mesurée, la première cible est de l'établir pendant
+quelques mois avant de fixer un objectif chiffré (valeur de référence).
+
+| Métrique | Ce qu'elle mesure | Valeur actuelle | Première cible proposée |
+|---|---|---|---|
+| Deployment frequency | Nombre de deployments sur une période | Non documentée | Au moins un deployment par semaine (niveau *high* de DORA 2024) ; hypothèse à valider |
+| Change lead time | Délai entre le commit et la production | Environ 34 h 30 en moyenne de S03 à la production, 61 h 30 ou plus au pire ; le délai entre le commit et S03 n'est pas documenté (section 2.1) | Moins d'un jour (niveau *elite*), une fois les attentes F5 réduites |
+| Change fail rate | Part des deployments qui demandent une intervention immédiate (rollback ou hotfix) | Non mesurée ; 10 bugs critiques au dernier deployment (p. 6) | Établir la valeur de référence, puis la réduire |
+| Failed deployment recovery time | Temps pour rétablir le service après un deployment raté | Non mesurée séparément ; tous incidents confondus : 4 h en moyenne (p. 8) | 1 h : l'objectif que GlossaPro s'est fixé (p. 8), qui correspond au niveau *elite* de DORA 2024 |
+| Deployment rework rate | Part des deployments non prévus, faits à cause d'un incident en production | Non mesurée | Établir la valeur de référence (DORA ne publie pas encore de niveaux pour cette métrique) |
+
+Les niveaux cités viennent du rapport DORA 2024 (p. 13) : *elite*,
+moins d'un jour de lead time et moins d'une heure de recovery ; *high*,
+entre un deployment par jour et un par semaine.
+
+**Indicateurs propres à GlossaPro.** Les métriques DORA ne couvrent que
+la livraison. Les indicateurs suivants viennent du rapport annuel, qui
+fixe souvent lui-même la cible.
+
+| Indicateur | Valeur actuelle | Cible | Source |
+|---|---|---|---|
+| Durée d'un deployment | 8 h en moyenne | 2 h | Rapport annuel, p. 3 et 6 |
+| Part des tests automatisés | 40 % | 80 % | p. 6 |
+| Part des tâches de deployment automatisées | 30 % (70 % manuelles) | Non fixée par le rapport | p. 6 |
+| Délai d'approbation d'un deployment | 24 h en moyenne, plus de 48 h en période chargée | Non fixée par le rapport | p. 9 |
+| Builds en erreur | 15 % au dernier deployment | Non fixée par le rapport | p. 9 |
+| Délai de détection d'un incident | 1 h | Non fixée par le rapport ; hypothèse : quelques minutes grâce à une alerte automatique | p. 4 et 8 |
+| Temps moyen de résolution des incidents | 4 h | 1 h | p. 8 |
+| RTO (*Recovery Time Objective*) : durée d'interruption maximale acceptée | 4 h constatées lors d'un incident matériel | Hypothèse : 1 h, alignée sur l'objectif de résolution | p. 4-5 |
+| RPO (*Recovery Point Objective*) : quantité de données qu'on accepte de perdre | 3 % des transactions des dernières 24 h perdues | À fixer avec la direction, d'après l'impact sur l'activité | p. 4-5 |
+
+Le RTO et le RPO viennent du plan de continuité (NIST SP 800-34 Rev. 1) :
+ils couvrent les pannes qui ne viennent pas d'un deployment, comme
+l'incident matériel du rapport annuel, que les métriques DORA ne
+mesurent pas.
+
+**Objectifs de service (SLO).** Un SLI (*Service Level Indicator*) est une
+mesure du service vu par l'utilisateur ; un SLO (*Service Level
+Objective*) est la valeur visée pour cette mesure, sur une période
+donnée. Le rapport annuel fixe déjà trois objectifs : ils deviennent les
+SLO proposés, sur une période de 30 jours (hypothèse).
+
+| Service | SLI | SLO proposé | Source de la cible |
+|---|---|---|---|
+| GlossaLearn | Part du temps où le service répond | 99,5 % sur 30 jours, soit au plus 3 h 36 d'indisponibilité | p. 3 |
+| GlossaLearn | Temps de réponse | 5 s au plus, y compris pendant les pics | p. 3 |
+| GlossaFlow | Temps de traitement d'un document | 5 min au plus | p. 3 |
+
+La marge entre 100 % et le SLO (ici 3 h 36 par mois) s'appelle le budget
+d'erreur : tant qu'il n'est pas consommé, les équipes peuvent livrer ;
+s'il est dépassé, la fiabilité passe avant les nouvelles fonctionnalités.
+
+### 3.4 Contraintes transverses : accessibilité, inclusion et écologie
+
+**Accessibilité numérique et inclusion des personnes en situation de
+handicap (PSH).**
+
+- Le cadre : le RGAA (Référentiel général d'amélioration de
+  l'accessibilité) est la grille française de contrôle ; la version de
+  référence est la 4.1.2. La version 5 est annoncée pour fin 2026 :
+  elle intègre les WCAG 2.2 et ajoute les applications mobiles et les
+  documents bureautiques.
+- L'obligation : depuis le 28/06/2025, la directive européenne sur
+  l'accessibilité (*European Accessibility Act*, EAA), transposée dans le
+  Code de la consommation, s'applique notamment au commerce
+  électronique. Seules sont dispensées les entreprises de services de
+  moins de 10 personnes dont le chiffre d'affaires ou le bilan ne dépasse
+  pas 2 M€ : GlossaPro, avec 19 personnes dans ses seules équipes
+  techniques, n'est pas dans ce cas.
+- Ce qui concerne GlossaPro (hypothèses) : GlossaLearn vend des
+  abonnements en ligne (le rapport annuel parle d'abonnements et de
+  campagnes promotionnelles, p. 3) ; ses utilisateurs comprennent des
+  élèves qui préparent des examens (p. 3), dont certains sont en
+  situation de handicap. Le type de clients de GlossaFlow (entreprises
+  ou particuliers) n'est pas documenté : il détermine si l'EAA
+  s'applique aussi à ce produit.
+- Le constat : aucun document ne décrit l'état d'accessibilité des deux
+  applications (ni audit, ni déclaration d'accessibilité).
+
+Recommandations pour l'inclusion des PSH :
+
+1. Faire un premier audit RGAA de GlossaLearn, puis de GlossaFlow, pour
+   connaître le point de départ.
+2. Ajouter un contrôle d'accessibilité automatique au pipeline, pour
+   bloquer les régressions à chaque livraison (outil comparé en
+   section 4). Un outil automatique ne trouve pas tous les défauts
+   (service public britannique GOV.UK) : l'audit manuel et les tests avec
+   des technologies d'assistance, comme un lecteur d'écran, restent
+   nécessaires.
+3. Inscrire l'accessibilité dans les critères d'acceptation de chaque
+   fonctionnalité, et former les développeurs front-end.
+4. Publier une déclaration d'accessibilité pour chaque application et
+   proposer un moyen de signaler un problème.
+5. Rendre accessibles aussi les outils internes et les documents :
+   dashboards, procédures d'on-call et livrables de ce projet (titres
+   structurés, textes alternatifs, contrastes, tableaux avec en-têtes),
+   pour inclure les collaborateurs en situation de handicap.
+
+**Impact écologique.** Le RGESN (Référentiel général d'écoconception de
+services numériques), publié le 17/05/2024 par l'Arcep et l'Arcom avec
+l'ADEME, rassemble 78 critères. Aucun document de GlossaPro ne mesure la
+consommation de l'infrastructure. Les critères retenus ici touchent
+l'infrastructure et la CI, au cœur de ce projet :
+
+- mesurer d'abord : consommation des serveurs et durée des pipelines ;
+- dimensionner au plus juste, et réduire la capacité en dehors des pics
+  plutôt que de garder des serveurs prévus pour le pic : la même
+  scalabilité sert la performance (B8) et l'écologie ;
+- arrêter les environnements de test en dehors des heures de travail ;
+- limiter la durée de conservation des artifacts et des logs techniques,
+  en gardant au moins un an les logs de sécurité que l'ANSSI demande
+  (section 2.4) ;
+- réutiliser le cache de la CI pour éviter de reconstruire ce qui n'a
+  pas changé.
+
+### Sources de la section 3
+
+[DSDM Agile Project Framework Handbook, chapitre 10,
+MoSCoW](https://www.agilebusiness.org/resource/what-is-moscow-prioritization/)
+(Agile Business Consortium) ; [DORA, Software delivery performance
+metrics](https://dora.dev/guides/dora-metrics/), mise à jour du
+05/01/2026 ; [rapport DORA
+2024](https://dora.dev/research/2024/dora-report/) (p. 13 et 14) ;
+[Google, Site Reliability Engineering, chapitre Service Level
+Objectives](https://sre.google/sre-book/service-level-objectives/) ;
+NIST SP 800-34 Rev. 1, *Contingency Planning Guide for Federal
+Information Systems* (2010) ; [RGAA
+4.1.2](https://accessibilite.numerique.gouv.fr/) et [annonce du RGAA
+5](https://design.numerique.gouv.fr/articles/2026-03-02-rgaa5/) ;
+[DGCCRF, directive
+« Accessibilité »](https://www.economie.gouv.fr/dgccrf/les-fiches-pratiques/professionnels-vos-produits-et-services-doivent-etre-conformes-la-directive-accessibilite)
+et article L412-13 du Code de la consommation ; [GOV.UK, Public sector
+website and mobile application accessibility
+monitoring](https://www.gov.uk/guidance/public-sector-website-and-mobile-application-accessibility-monitoring) ;
+[Arcep, RGESN
+2024](https://www.arcep.fr/actualites/actualites-et-communiques/detail/n/environnement-rgesn-170524.html).
+Consultées le 14/12/2026.
+
+**À retenir.** Cinq besoins sont indispensables : une livraison sans
+transmission manuelle, des tests automatisés, des contrôles de sécurité
+automatiques, des backups testés et un monitoring centralisé. La
+réussite se mesure avec les 5 métriques DORA, complétées par les cibles
+que GlossaPro s'est déjà fixées (deployment en 2 h, 80 % de tests
+automatisés, incidents résolus en 1 h, 99,5 % de disponibilité).
+L'accessibilité est une obligation légale pour la vente en ligne, et
+l'écologie rejoint la performance : une infrastructure qui s'adapte à
+la charge consomme moins hors des pics.
+
 ## 4. Analyse des solutions technologiques
 
 <!-- Consigne du modèle : pour chaque comparaison : solutions étudiées et
