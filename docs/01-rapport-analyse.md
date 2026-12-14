@@ -397,9 +397,91 @@ alternatives en section 4.
 
 ### 2.4 Pratiques de sécurité et de gestion des données
 
-<!-- À rédiger (étape 1c) : forces, points faibles, risques. Inclure
-la menace post-quantique (« store now, decrypt later », feuille de route
-de l'UE du 23/06/2025, p. 2, 7 et 8) : décision D17 A. -->
+Les pratiques sont comparées à trois références : le RGPD, pour les
+données personnelles ; le guide d'hygiène informatique de l'ANSSI
+(42 mesures), pour la sécurité du système d'information ; le Top 10 des
+risques CI/CD de l'OWASP, pour la chaîne de livraison. Quand une
+information manque, une hypothèse est indiquée, à valider avec le
+responsable infrastructure.
+
+| Domaine | Constat chez GlossaPro | Source | Ce que demande la référence |
+|---|---|---|---|
+| Tests de sécurité | Manuels ; 15 failles critiques à la dernière analyse, dont 5 à corriger en urgence « pour éviter toute compromission des données des utilisateurs » | Rapport annuel, p. 4 | RGPD, art. 32 : tester « régulièrement » l'efficacité des mesures ; ANSSI, mesure 38 : contrôles et audits réguliers ; ANSSI, guide start-up, fiche 6 : analyse statique du code (SAST), gestion des composants tiers (SCA/SBOM) et des secrets dans la chaîne d'intégration ; ANSSI, fiche DevSecOps : contrôles de sécurité automatiques dans la CI/CD (analyses statique et dynamique, conformité de l'IaC) |
+| Mises à jour | Versions non documentées ; mises à jour manuelles (section 2.3) | Cartographie, p. 3 | ANSSI, mesures 34 et 35 : inventaire, suivi des mises à jour et des fins de support |
+| Secrets (mots de passe, tokens, clés) | Aucun document ne dit où ils sont rangés ; les scripts des Ops sont stockés sur un serveur, hors de Git ; hypothèse : des secrets s'y trouvent en clair | Rapport annuel, p. 7 | OWASP, CICD-SEC-6 : détecter les secrets dans le code, les limiter à chaque pipeline, les renouveler ; ANSSI : pas de mot de passe « en dur » ; fiche DevSecOps : un gestionnaire de secrets par environnement et des scans continus du code et des logs |
+| Backup et restore | Aucun backup décrit ; restore en 4 h avec 3 % des transactions des dernières 24 h perdues ; perte de données lors d'une panne de 2 h | Rapport annuel, p. 4-5 | RGPD, art. 32 : pouvoir rétablir les données « dans des délais appropriés » ; ANSSI, mesure 37 : politique de sauvegarde et tests de restauration ; fiche « IT backup » : tests de restauration réguliers et backups hors ligne |
+| Logs et détection | Monitoring « limité » ; une attaque par déni de service (DDoS) détectée après une heure ; indicateurs dispersés | Rapport annuel, p. 4 et 8 | ANSSI, mesure 36 : journaliser les événements critiques et les garder au moins un an ; RGPD, art. 33 : prévenir la CNIL dans les 72 h |
+| Données personnelles | Le rapport annuel les cite, sans dire lesquelles ; délégué à la protection des données (DPO), registre des traitements et durées de conservation non documentés | Rapport annuel, p. 4 | RGPD, art. 25 : protection dès la conception, et pendant le traitement |
+| Chiffrement | Aucune information, ni sur les échanges réseau ni sur les données stockées | — | RGPD, art. 32 : chiffrement ; ANSSI (2023) : intégrer la menace quantique à l'analyse de risque ; feuille de route européenne sur la cryptographie post-quantique |
+
+Sources : [RGPD sur le site de la
+CNIL](https://www.cnil.fr/fr/reglement-europeen-protection-donnees)
+(articles 4, 25, 32, 33 et 83) ; [ANSSI, Guide d'hygiène
+informatique](https://cyber.gouv.fr/publications/guide-dhygiene-informatique),
+version 2.0 de septembre 2017, lue dans une copie archivée du site
+(mesures 34 à 38) ; ANSSI, Guide de cybersécurité à l'usage des
+start-up du numérique, février 2026 (fiche 6, p. 18-19) ; ANSSI,
+fiches « Back to basics » DevSecOps (v1.0, février 2024) et IT backup
+(v1.1, décembre 2023) ; ANSSI, position sur la transition vers la
+cryptographie post-quantique (mise à jour du 21/12/2023) ; [OWASP, CICD-SEC-6 Insufficient Credential
+Hygiene](https://owasp.org/www-project-top-10-ci-cd-security-risks/CICD-SEC-06-Insufficient-Credential-Hygiene) ;
+[feuille de route européenne pour la cryptographie
+post-quantique](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography),
+version 1.1 du 11/06/2025 (p. 2, 7 et 8). Consultées les 12, 13 et
+14/12/2026.
+
+**Menace post-quantique.** Des données chiffrées aujourd'hui peuvent être
+copiées puis déchiffrées plus tard, quand un ordinateur quantique en sera
+capable (« store now, decrypt later »). L'ANSSI demande d'intégrer
+cette menace à l'analyse de risque et recommande des solutions hybrides
+(algorithme classique et algorithme post-quantique combinés) pour les
+données à protéger au-delà de 2030. La feuille de route européenne
+classe en risque élevé les données qui doivent rester confidentielles
+dix ans ou plus, et vise leur protection d'ici fin 2030. Aucune
+information n'indique la durée de confidentialité des textes confiés à
+GlossaFlow : le niveau de risque reste à établir.
+
+**Forces.**
+
+- La direction place la sécurité parmi ses priorités et prévoit des
+  outils de monitoring en temps réel (rapport annuel, p. 4 et 10).
+- Une analyse de sécurité a été faite : les failles sont connues et
+  comptées, ce qui permet de les traiter par priorité.
+- Chaque application a sa propre base de données (cartographie, p. 3) :
+  une faille sur l'une n'expose pas directement les données de l'autre.
+
+**Points faibles.**
+
+- La sécurité n'est vérifiée qu'en fin de chaîne, à la main, et ne suit
+  donc pas le rythme des changements.
+- Aucun backup ni test de restauration n'est décrit, alors que des
+  données ont déjà été perdues.
+- Rien n'est documenté sur les secrets, les droits d'accès, le
+  chiffrement ou les données personnelles traitées.
+- La détection est lente : une heure pour repérer une attaque, sans logs
+  centralisés.
+
+**Risques.**
+
+- **Fuite de données personnelles** par l'une des cinq failles urgentes :
+  préjudice pour les utilisateurs, notification à la CNIL, amende pouvant
+  atteindre 10 M€ ou 2 % du chiffre d'affaires mondial (RGPD, art. 83).
+- **Nouvelle perte de données** sans backup testé : le restore reste
+  incertain et lent.
+- **Fuite de secrets** à partir des scripts hors de Git (hypothèse) : un
+  token d'accès à la production permettrait de modifier le SI.
+- **Notification hors délai** à la CNIL, faute de détection et de
+  processus d'incident.
+- **Confidentialité à long terme** des textes des clients, si leur durée
+  de confidentialité dépasse dix ans (menace post-quantique).
+
+**À retenir sur la sécurité et les données.** La sécurité est contrôlée
+tard et à la main, et la protection des données repose sur peu de
+mesures décrites : ni backup, ni gestion des secrets, ni chiffrement
+documentés. Les références (RGPD, ANSSI, OWASP) convergent vers les
+mêmes actions : contrôles automatiques dans le pipeline (shift-left),
+secrets retirés du code, backup testé, logs centralisés, inventaire
+des composants.
 
 ### 2.5 Cartographie du SI et dépendances entre composants
 
