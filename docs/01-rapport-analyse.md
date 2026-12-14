@@ -936,6 +936,265 @@ la charge consomme moins hors des pics.
 critères de comparaison ; forces et limites de chaque option ; solution
 retenue et justification au regard des contraintes du projet. -->
 
+Chaque comparaison part d'un besoin de la section 3 et confronte
+l'outil en place chez GlossaPro à des alternatives. Principe directeur :
+partir de l'existant et ne changer d'outil que si un manque le justifie,
+car le rapport annuel reproche déjà la « multiplicité des outils »
+(p. 9).
+
+### 4.1 Méthode et critères
+
+Les options sont notées avec une matrice de décision pondérée (méthode
+décrite par l'ASQ, *American Society for Quality*) : chaque option
+reçoit une note de 1 (faible) à 5 (fort) par critère, la note est
+multipliée par le poids du critère, puis les produits sont additionnés
+(total sur 60). Comme le rappelle l'ASQ, le meilleur score n'est pas
+forcément l'option à retenir : quand les scores sont proches, le choix
+est tranché par le contexte, et il est justifié par écrit.
+
+| Critère | Poids | Ce qui est évalué chez GlossaPro |
+|---|---|---|
+| Réponse au besoin | 3 | Couverture du besoin de la section 3 |
+| Intégration avec l'existant | 3 | Lien avec GitLab, Ansible et les serveurs actuels ; moins d'outils à relier |
+| Prise en main | 2 | Effort pour des équipes qui comptent 6 débutants, dont 60 % sont peu à l'aise avec le cloud |
+| Coût et licence | 2 | Licence open source et maintenue de préférence ; coût d'hébergement ou d'édition payante |
+| Sécurité et maintenance | 2 | Correctifs suivis, projet actif, historique d'incidents |
+
+Avant toute note, un critère est éliminatoire : la confidentialité du
+code et des données des clients. Une solution qui envoie le code ou les
+données chez un tiers sans garantie (RGPD, section 2.4) n'est pas notée.
+
+Les licences et l'activité des projets ont été vérifiées sur leurs dépôts
+officiels le 14/12/2026 : tous ont reçu des modifications en
+novembre ou décembre 2026, aucun n'est archivé.
+
+### 4.2 Orchestrateur CI/CD (besoins B1 et B10)
+
+| Option | Besoin ×3 | Existant ×3 | Prise en main ×2 | Coût ×2 | Sécurité ×2 | Total |
+|---|---|---|---|---|---|---|
+| Jenkins (en place, MIT) | 4 | 2 | 3 | 5 | 3 | 40 |
+| GitLab CI (inclus dans GitLab) | 5 | 5 | 4 | 5 | 4 | **56** |
+| GitHub Actions | 5 | 1 | 4 | 3 | 4 | 40 |
+
+- **Jenkins.** Forces : connu des équipes, très riche en plugins, licence
+  MIT. Limites : outil séparé de GitLab, dont la synchronisation est
+  « souvent défaillante » (15 % des builds en erreur, rapport annuel,
+  p. 9) ; chaque plugin est une dépendance de plus à mettre à jour.
+- **GitLab CI.** Forces : déjà fourni par le GitLab de GlossaPro, y
+  compris dans l'édition gratuite, avec les registries de paquets et de
+  containers, l'analyse statique de base et la détection de secrets ;
+  le pipeline est décrit dans un fichier versionné avec le code.
+  Limites : migration des jobs Jenkins existants ; runners à installer
+  et à maintenir.
+- **GitHub Actions.** Forces : très répandu et bien documenté. Limites :
+  le code de GlossaPro est sur GitLab ; l'adopter imposerait de migrer
+  aussi le code, l'inverse du principe directeur. (Le pipeline de
+  démonstration livré avec ce projet utilise GitHub Actions pour des
+  raisons pratiques ; la recommandation pour GlossaPro reste GitLab CI.)
+
+**Retenu : GitLab CI**, en remplacement progressif de Jenkins. Un outil
+de moins supprime la synchronisation GitLab-Jenkins, première cause
+d'erreurs de build citée par le rapport annuel.
+
+### 4.3 Contrôles de sécurité dans le pipeline (besoins B2 et B3)
+
+Trois familles de contrôles sont nécessaires (ANSSI, guide start-up,
+fiche 6) : l'analyse statique du code (SAST), l'analyse des composants
+et des images (SCA), et la détection des secrets.
+
+| Option | Besoin ×3 | Existant ×3 | Prise en main ×2 | Coût ×2 | Sécurité ×2 | Total |
+|---|---|---|---|---|---|---|
+| **SAST** — SonarQube Community Build (LGPL-3.0) | 5 | 4 | 4 | 4 | 4 | **51** |
+| SAST — Semgrep Community Edition (LGPL-2.1) | 3 | 4 | 3 | 5 | 4 | 45 |
+| **SCA** — Trivy (Apache-2.0) | 5 | 4 | 4 | 5 | 3 | **51** |
+| SCA — Grype (Apache-2.0) | 3 | 4 | 4 | 5 | 4 | 47 |
+| **Secrets** — gitleaks (MIT) | 4 | 4 | 5 | 5 | 4 | **52** |
+| Secrets — TruffleHog (AGPL-3.0) | 5 | 4 | 4 | 4 | 4 | 51 |
+
+- **SonarQube Community Build.** Forces : qualité et sécurité du code,
+  et suivi de la couverture des tests, utile pour l'objectif de 80 % de
+  tests automatisés ; Java, JavaScript, TypeScript et Python couverts ;
+  gratuit en auto-hébergement. Limites : l'édition gratuite n'analyse que
+  la branch principale ; serveur à héberger (au moins 2 Go de mémoire
+  vive). SonarQube Cloud est écarté par le critère éliminatoire : le code
+  serait analysé chez un tiers.
+- **Semgrep Community Edition.** Forces : léger, règles lisibles. Limites :
+  l'édition gratuite analyse une fonction à la fois et ne suit pas les
+  données d'un fichier à l'autre (documentation de Semgrep) ; pas de
+  suivi de la couverture.
+- **Trivy.** Forces : un seul outil pour les failles des dépendances et
+  des images, les secrets et les erreurs de configuration de l'IaC.
+  Limites : en mars 2026, des versions piégées de Trivy ont volé les
+  secrets des chaînes CI qui les utilisaient (CVE-2026-33634, avis de
+  l'éditeur Aqua Security). Le risque se réduit en épinglant l'outil par
+  version et empreinte (*digest*) et en limitant les secrets visibles
+  des jobs.
+- **Grype.** Forces : spécialisé dans les failles connues, associé à Syft
+  pour produire le SBOM. Limites : ni IaC ni secrets, donc un outil de
+  plus à ajouter.
+- **gitleaks.** Forces : simple, rapide, s'exécute sur chaque commit et
+  sur tout l'historique Git. Limites : ne vérifie pas si un secret trouvé
+  est encore valide.
+- **TruffleHog.** Forces : peut vérifier si un secret trouvé est encore
+  actif. Limites : licence AGPL-3.0 (sans effet pour un usage interne,
+  mais à faire valider) ; plus lourd à régler.
+
+**Retenus : SonarQube Community Build, Trivy et gitleaks.** Les
+scores de gitleaks et de TruffleHog sont presque égaux : gitleaks est
+retenu pour sa simplicité, adaptée à des débutants. GitLab propose aussi
+une analyse statique de base et une détection de secrets dans son
+édition gratuite : elles peuvent être activées en complément, sans outil
+de plus à installer.
+
+### 4.4 Backup et restore (besoin B4)
+
+La base PostgreSQL de GlossaFlow (GSF-DB-001) porte les traitements des
+clients ; c'est la comparaison principale.
+
+| Option | Besoin ×3 | Existant ×3 | Prise en main ×2 | Coût ×2 | Sécurité ×2 | Total |
+|---|---|---|---|---|---|---|
+| pg_dump (inclus dans PostgreSQL) | 2 | 4 | 5 | 5 | 4 | 46 |
+| pgBackRest (MIT) | 5 | 4 | 3 | 5 | 4 | **51** |
+| Barman (GPL-3.0) | 5 | 4 | 3 | 4 | 4 | 49 |
+
+- **pg_dump.** Forces : fourni avec PostgreSQL, simple. Limites : copie à
+  un instant donné ; tout ce qui a changé depuis la dernière copie est
+  perdu (RPO égal à l'intervalle entre deux copies).
+- **pgBackRest.** Forces : backups complets et incrémentaux, restauration
+  à un instant précis (*point-in-time recovery*), chiffrement, copie
+  hors site. Limites : plus long à configurer.
+- **Barman.** Forces : mêmes fonctions principales, maintenu par EDB.
+  Limites : licence GPL-3.0 et configuration comparable à celle de
+  pgBackRest.
+
+**Retenu : pgBackRest**, avec un test de restore automatisé et régulier
+dans le pipeline (contrôle demandé en section 3). La restauration à un
+instant précis répond directement à la perte de 3 % des transactions
+(rapport annuel, p. 5). Pour MongoDB (GSL-DB-001), mongodump suffit
+dans un premier temps ; Percona Backup for MongoDB (Apache-2.0) apporte
+la restauration à un instant précis ; avec MongoDB Community, il
+demande que la réplication soit activée (replica set) et ne fait que des
+backups logiques : c'est à prévoir avec la redondance (besoin B8).
+Dans les deux cas, une copie chiffrée est gardée hors du site, comme le
+demande l'ANSSI (fiche « IT backup »).
+
+### 4.5 Monitoring et alerting (besoin B5)
+
+L'outil de monitoring actuel n'est pas nommé dans les documents
+(hypothèse : un outil limité, rapport annuel p. 4).
+
+| Option | Besoin ×3 | Existant ×3 | Prise en main ×2 | Coût ×2 | Sécurité ×2 | Total |
+|---|---|---|---|---|---|---|
+| Prometheus (Apache-2.0) et Grafana (AGPL-3.0) | 5 | 4 | 3 | 5 | 5 | **53** |
+| VictoriaMetrics (Apache-2.0) et Grafana | 5 | 4 | 3 | 4 | 4 | 49 |
+| Zabbix (AGPL-3.0) | 4 | 4 | 4 | 5 | 5 | 52 |
+
+- **Prometheus et Grafana.** Forces : standard du marché, projet diplômé
+  (*graduated*) de la CNCF, alertes avec Alertmanager, dashboards et
+  suivi des SLO de la section 3. Limites : langage de requête (PromQL) à
+  apprendre.
+- **VictoriaMetrics.** Forces : compatible avec Prometheus, conçu pour de
+  gros volumes. Limites : certaines fonctions sont réservées à
+  l'édition payante ; communauté plus petite.
+- **Zabbix.** Forces : très adapté aux serveurs physiques et au réseau,
+  interface web complète, version 8.0 supportée jusqu'au 30/11/2031.
+  Limites : moins orienté vers les métriques des applications et les SLO.
+
+**Retenu : Prometheus et Grafana**, avec Loki (AGPL-3.0) pour centraliser
+les logs dans le même Grafana. Les scores de Prometheus et de Zabbix sont
+proches : si l'outil actuel de GlossaPro est déjà Zabbix, il peut être
+gardé pour les serveurs, Prometheus prenant en charge les applications
+(question posée au responsable infrastructure).
+
+### 4.6 Registry d'artifacts (besoin B10)
+
+| Option | Besoin ×3 | Existant ×3 | Prise en main ×2 | Coût ×2 | Sécurité ×2 | Total |
+|---|---|---|---|---|---|---|
+| Artifactory (en place) | 5 | 3 | 5 | 2 | 4 | 46 |
+| Registries de GitLab (paquets et containers) | 4 | 5 | 4 | 5 | 4 | **53** |
+| Harbor (Apache-2.0) | 2 | 3 | 3 | 5 | 5 | 41 |
+
+- **Artifactory.** Forces : en place, connu, gère de très nombreux
+  formats. Limites : l'édition gratuite ne gère ni npm ni Python, donc
+  une édition payante est probable (section 2.3, hypothèse) ;
+  intégration avec GitLab et Jenkins « souvent source de conflits »
+  (rapport annuel, p. 9).
+- **Registries de GitLab.** Forces : inclus dans l'édition gratuite ;
+  Maven, npm et PyPI pris en charge, soit les trois langages de la stack,
+  ainsi que les images de containers ; mêmes droits d'accès que le code.
+  Limites : migration des artifacts existants.
+- **Harbor.** Forces : projet diplômé de la CNCF, très solide pour les
+  images de containers. Limites : ne gère pas les paquets Maven, npm ou
+  Python.
+
+**Retenu : les registries de GitLab**, après la migration vers GitLab CI.
+Artifactory reste en lecture seule pendant la transition, puis son
+abonnement peut être arrêté.
+
+### 4.7 Infrastructure as Code et configuration (besoin B6)
+
+| Option | Besoin ×3 | Existant ×3 | Prise en main ×2 | Coût ×2 | Sécurité ×2 | Total |
+|---|---|---|---|---|---|---|
+| Ansible seul (en place, GPL-3.0) | 3 | 5 | 4 | 5 | 4 | 50 |
+| Ansible et OpenTofu (MPL-2.0) | 5 | 4 | 3 | 5 | 4 | **51** |
+| Ansible et Terraform | 5 | 4 | 3 | 3 | 4 | 47 |
+
+- **Ansible seul.** Forces : déjà en place ; décrit la configuration des
+  serveurs dans des fichiers versionnés. Limites : peu adapté à la
+  création des machines elles-mêmes et sans état de l'infrastructure.
+- **Ansible et OpenTofu.** Forces : OpenTofu crée les machines et les
+  réseaux, Ansible les configure ; OpenTofu est open source, né à la
+  Linux Foundation et entré à la CNCF en 2025. Limites : un outil de
+  plus à apprendre ; utile seulement si l'infrastructure se pilote par
+  API (hyperviseur ou cloud).
+- **Ansible et Terraform.** Mêmes forces techniques, mais Terraform est
+  passé en 2023 à une licence qui restreint l'usage (BSL 1.1).
+
+**Retenu : Ansible tout de suite, OpenTofu ensuite.** Première étape :
+placer les scripts des Ops et la configuration dans Git, sous forme de
+playbooks Ansible, à la place des outils propriétaires incompatibles
+avec Git (rapport annuel, p. 7). OpenTofu s'ajoute quand les machines
+virtuelles ou le cloud se pilotent par API (la nature des 14 machines
+reste à confirmer).
+
+### 4.8 Autres choix, en bref
+
+| Sujet (besoin) | Options étudiées | Retenu et pourquoi |
+|---|---|---|
+| Gestion des secrets (B3) | Variables protégées et masquées de GitLab ; OpenBao (MPL-2.0) ; HashiCorp Vault (licence BSL) | D'abord les variables protégées de GitLab (immédiat, sans outil) ; ensuite OpenBao, fork ouvert de Vault, pour un coffre par environnement (ANSSI, fiche DevSecOps). |
+| Hébergement et scalabilité (B8) | Machines virtuelles avec Ansible et un load balancer ; Kubernetes ; cloud public | D'abord la redondance des composants critiques et un load balancer sur l'infrastructure actuelle ; Kubernetes ou le cloud ensuite, une fois les équipes formées (60 % peu à l'aise avec le cloud). |
+| Contrôle d'accessibilité (B12) | axe-core (MPL-2.0) ; pa11y (LGPL-3.0) | axe-core, moteur utilisé aussi par l'administration britannique pour ses contrôles ; pa11y peut l'appeler, et reste une alternative. |
+| Cache de GlossaLearn | Redis 8 (RSALv2, SSPLv1 ou AGPLv3) ; Valkey (BSD-3) | Valkey, fork de Redis sous licence permissive, version 9.2 supportée jusqu'au 19/11/2031 ; compatibilité avec l'usage actuel à tester. |
+| Base de GlossaLearn | MongoDB (SSPL) ; FerretDB (Apache-2.0) | MongoDB conservé : la licence SSPL vise surtout la fourniture de MongoDB comme service à des tiers, ce que GlossaPro ne fait pas (à faire valider) ; FerretDB reste une piste si la licence devenait un frein. |
+
+### Sources de la section 4
+
+[ASQ, Decision Matrix](https://asq.org/quality-resources/decision-matrix) ;
+dépôts GitHub officiels des projets (licence et activité, consultés le
+14/12/2026) ; [endoflife.date](https://endoflife.date/) pour Zabbix et
+Valkey ; documentation de GitLab ([package
+registry](https://docs.gitlab.com/user/packages/package_registry/),
+[container
+registry](https://docs.gitlab.com/user/packages/container_registry/),
+[SAST](https://docs.gitlab.com/user/application_security/sast/),
+[détection de secrets dans le
+pipeline](https://docs.gitlab.com/user/application_security/secret_detection/pipeline/)) ;
+[Semgrep, analyse inter-fichiers](https://docs.semgrep.dev/semgrep-code/semgrep-pro-engine-intro) ;
+[Aqua Security, attaque de la chaîne d'approvisionnement de
+Trivy](https://www.aquasec.com/blog/trivy-supply-chain-attack-what-you-need-to-know) ;
+[Percona Backup for MongoDB, versions prises en charge](https://docs.percona.com/percona-backup-mongodb/details/versions.html) ;
+[CNCF, projets](https://www.cncf.io/projects/) ; ANSSI, guide start-up
+(fiche 6) et fiches « Back to basics » DevSecOps et IT backup.
+
+**À retenir.** La stratégie retenue réduit le nombre d'outils au lieu
+d'en ajouter : GitLab porte le code, le pipeline, les registries et les
+premiers contrôles de sécurité, à la place de Jenkins et d'Artifactory.
+Les manques prioritaires sont comblés par des outils open source
+maintenus : SonarQube, Trivy et gitleaks pour la sécurité, pgBackRest
+pour les backups, Prometheus, Grafana et Loki pour le monitoring.
+L'IaC commence par Ansible, déjà en place. Les changements plus lourds
+(OpenTofu, Kubernetes, cloud) attendent la montée en compétences.
+
 ## 5. Conclusion
 
 <!-- Consigne du modèle : synthétiser les principaux constats ; mettre en
