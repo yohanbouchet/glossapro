@@ -111,7 +111,7 @@ de priorisation du Lean) : fort impact et faible effort, c'est
 
 ```mermaid
 quadrantChart
-  title Actions classées par impact et effort (positions indicatives)
+  title Impact et effort des actions
   x-axis Effort faible --> Effort élevé
   y-axis Impact faible --> Impact élevé
   quadrant-1 Challenge
@@ -119,21 +119,21 @@ quadrantChart
   quadrant-3 Possible
   quadrant-4 Kill
   QW1 Revue unique: [0.15, 0.9]
-  QW2 Notifications: [0.2, 0.75]
+  QW2 Notifications: [0.3, 0.72]
   QW3 Détection secrets et SAST: [0.25, 0.85]
   QW4 Secrets protégés: [0.35, 0.8]
-  QW5 Scripts Ops dans Git: [0.3, 0.6]
-  QW6 Test de restore: [0.2, 0.7]
+  QW5 Scripts Ops dans Git: [0.3, 0.55]
+  QW6 Test de restore: [0.15, 0.64]
   Pipeline GitLab CI complet: [0.8, 0.9]
   Monitoring centralisé: [0.65, 0.8]
   Backups automatisés: [0.6, 0.85]
-  Redondance et load balancer: [0.85, 0.7]
+  Redondance et LB: [0.75, 0.66]
   Redis vers Valkey: [0.35, 0.3]
 ```
 
 Les positions sont une estimation qualitative, à revoir avec les
-équipes. Aucune action du rapport ne tombe dans *Kill* : toutes
-répondent à un besoin priorisé.
+équipes (LB : load balancer). Aucune action du rapport ne tombe dans
+*Kill* : toutes répondent à un besoin priorisé.
 
 | N° | Quick win | Impact | Effort | Problèmes et besoins |
 |---|---|---|---|---|
