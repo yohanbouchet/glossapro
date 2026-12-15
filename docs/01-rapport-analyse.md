@@ -910,7 +910,7 @@ fixe souvent lui-même la cible.
 | Délai de détection d'un incident | 1 h | Non fixée par le rapport ; hypothèse : quelques minutes grâce à une alerte automatique | p. 4 et 8 |
 | Temps moyen de résolution des incidents | 4 h | 1 h | p. 8 |
 | RTO (*Recovery Time Objective*) : durée d'interruption maximale acceptée | 4 h constatées lors d'un incident matériel | Hypothèse : 1 h, alignée sur l'objectif de résolution | p. 4-5 |
-| RPO (*Recovery Point Objective*) : quantité de données qu'on accepte de perdre | 3 % des transactions des dernières 24 h perdues | À fixer avec la direction, d'après l'impact sur l'activité | p. 4-5 |
+| RPO (*Recovery Point Objective*) : quantité de données qu'on accepte de perdre | 3 % des transactions des dernières 24 h perdues | Proposition : environ 1 minute pour PostgreSQL (section 4.4) ; à valider par la direction, d'après l'impact sur l'activité, comme la valeur pour MongoDB | p. 4-5 |
 
 Le RTO et le RPO viennent du plan de continuité (NIST SP 800-34 Rev. 1) :
 ils couvrent les pannes qui ne viennent pas d'un deployment, comme
@@ -1177,6 +1177,28 @@ backups logiques : c'est à prévoir avec la redondance (besoin B8).
 Dans les deux cas, une copie chiffrée est gardée hors du site, comme le
 demande l'ANSSI (fiche « IT backup »).
 
+**Sauvegarder en continu.** PostgreSQL écrit chaque modification dans un
+journal, le WAL (*Write-Ahead Log*). Archiver ce journal entre deux
+backups complets revient à sauvegarder en continu, sans copier toute la
+base à chaque fois.
+
+- **Fréquence.** Le paramètre `archive_timeout` limite l'âge des données
+  non archivées. La documentation de PostgreSQL juge raisonnable une
+  valeur d'environ une minute ; beaucoup plus court, il gonfle les
+  archives. La perte visée est donc d'environ une minute au maximum.
+- **Ressources et espace.** pgBackRest compresse les archives, peut les
+  envoyer par lots (mode asynchrone) et ne garder que les parties de
+  fichiers modifiées (*block incremental*).
+- **Vigilance.** Si l'archivage échoue, PostgreSQL conserve le journal
+  et le disque peut se remplir : une alerte est nécessaire (besoin B5).
+- **MongoDB.** Percona Backup for MongoDB suit le même principe avec
+  l'oplog, le journal de MongoDB, par tranches de 10 minutes par défaut.
+
+Une copie en temps réel sur un second serveur (réplication) réduirait
+encore la perte, mais elle ne remplace pas un backup : une suppression
+par erreur y est aussitôt recopiée. Elle est étudiée avec la redondance
+(besoin B8).
+
 ### 4.5 Monitoring et alerting (besoin B5)
 
 L'outil de monitoring actuel n'est pas nommé dans les documents
@@ -1281,7 +1303,12 @@ pipeline](https://docs.gitlab.com/user/application_security/secret_detection/pip
 [Semgrep, analyse inter-fichiers](https://docs.semgrep.dev/semgrep-code/semgrep-pro-engine-intro) ;
 [Aqua Security, attaque de la chaîne d'approvisionnement de
 Trivy](https://www.aquasec.com/blog/trivy-supply-chain-attack-what-you-need-to-know) ;
-[Percona Backup for MongoDB, versions prises en charge](https://docs.percona.com/percona-backup-mongodb/details/versions.html) ;
+[Percona Backup for MongoDB, versions prises en charge](https://docs.percona.com/percona-backup-mongodb/details/versions.html)
+et [point-in-time recovery](https://docs.percona.com/percona-backup-mongodb/features/point-in-time-recovery.html) ;
+PostgreSQL, [continuous archiving](https://www.postgresql.org/docs/current/continuous-archiving.html)
+et [paramètres du WAL](https://www.postgresql.org/docs/current/runtime-config-wal.html) ;
+[pgBackRest, guide utilisateur](https://pgbackrest.org/user-guide.html)
+(consultés le 15/12/2026) ;
 [CNCF, projets](https://www.cncf.io/projects/) ; ANSSI, guide start-up
 (fiche 6) et fiches « Back to basics » DevSecOps et IT backup.
 
@@ -1318,7 +1345,7 @@ transformer enfin.
 | Priorité | Action | Besoins | Outils retenus (section 4) |
 |---|---|---|---|
 | 1 | Corriger les 5 failles urgentes ; sortir les secrets des scripts et les détecter à chaque commit | B3 | Variables protégées de GitLab, gitleaks |
-| 1 | Mettre en place des backups automatisés et un test de restore régulier | B4 | pgBackRest, copie chiffrée hors site |
+| 1 | Mettre en place des backups automatisés, en continu pour PostgreSQL, et un test de restore régulier | B4 | pgBackRest, mongodump, copie chiffrée hors site |
 | 1 | Centraliser le monitoring et les alertes | B5 | Prometheus, Grafana, Loki |
 | 2 | Automatiser la chaîne, du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | B1, B2, B3 | GitLab CI, SonarQube, Trivy |
 | 2 | Placer les scripts et la configuration des Ops dans Git | B6 | Ansible |

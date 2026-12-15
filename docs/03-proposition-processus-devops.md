@@ -183,14 +183,14 @@ ressources.
 | Priorité | Action | Outils retenus |
 |---|---|---|
 | 1 | Corriger les 5 failles urgentes, dès le jalon J0 | — |
-| 1 | Backups automatisés, copie chiffrée hors site, test de restore régulier | pgBackRest (PostgreSQL), mongodump (MongoDB) |
+| 1 | Backups automatisés (en continu pour PostgreSQL), copie chiffrée hors site, test de restore régulier | pgBackRest (PostgreSQL), mongodump (MongoDB) |
 | 1 | Monitoring et alertes centralisés | Prometheus, Grafana, Loki |
 | 2 | Pipeline automatisé du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | GitLab CI, SonarQube, Trivy, gitleaks |
 | 2 | Configuration des serveurs décrite dans Git | Ansible |
 | 2 | Chemin court et contrôlé pour les hotfixes | GitLab CI |
 | 3 | Registries de GitLab à la place d'Artifactory ; arrêt de Jenkins | GitLab |
 | 3 | Audit d'accessibilité, puis contrôle à chaque livraison | Audit RGAA, axe-core |
-| 3 | Composants critiques doublés et charge répartie | Ansible, load balancer |
+| 3 | Composants critiques doublés et charge répartie ; backup continu de MongoDB | Ansible, load balancer, Percona Backup for MongoDB |
 | 3 | Formation des équipes | Section 3 |
 | 4 | Infrastructure pilotée par API, coffre de secrets, mesures d'écoconception, inventaire cryptographique | OpenTofu, OpenBao, RGESN |
 
@@ -228,15 +228,25 @@ vérifiable : on ne passe au suivant que lorsqu'il est atteint.
 | J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les valeurs de départ sont connues |
 | J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; alertes centralisées |
 | J2 · Accélérer | Actions de priorité 2, d'abord sur une application pilote, puis sur les autres | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
-| J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés |
+| J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés ; MongoDB restauré à un instant précis lors d'un test |
 | J4 · Transformer | Actions de priorité 4 | Infrastructure décrite en code ; secrets dans un coffre centralisé |
 
 **Backups et RPO.** Le RPO (Recovery Point Objective) est la quantité de
 données qu'on accepte de perdre. Un backup quotidien seul peut perdre
-jusqu'à 24 h de données. pgBackRest permet de restaurer PostgreSQL à un
-instant précis. Pour MongoDB, mongodump ne garde qu'une copie à un
-instant donné : sa fréquence dépend donc du RPO choisi (rapport,
-section 4.4).
+jusqu'à 24 h de données. La proposition est donc de sauvegarder en
+continu : entre deux backups complets, on archive le journal des
+modifications de la base, puis on le rejoue jusqu'à l'instant voulu
+(Point-In-Time Recovery, PITR). Détails et sources : rapport,
+section 4.4.
+
+| Base | À partir de J1 | À partir de J3 |
+|---|---|---|
+| PostgreSQL (GlossaFlow) | pgBackRest, journal archivé au moins chaque minute en cas d'activité : perte visée d'environ une minute au maximum | Inchangé |
+| MongoDB (GlossaLearn) | mongodump : perte possible égale à l'intervalle entre deux copies | Percona Backup for MongoDB, une fois la réplication activée : journal archivé toutes les 10 minutes par défaut, réglable |
+
+Ces valeurs sont une proposition de RPO, à valider par la direction. Si
+l'archivage échoue, le journal s'accumule sur le disque du serveur : le
+monitoring doit donc alerter sur chaque échec.
 
 **Cycles de feedback.**
 
