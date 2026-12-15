@@ -55,8 +55,8 @@ ensemble l'organisation, les processus et les outils.
 | Ce que la direction doit décider | Section 6 |
 
 Le rapport d'analyse contient les constats détaillés, les comparaisons
-d'outils et les sources. Le document technique décrira l'architecture et
-le plan de mise en œuvre. Un glossaire est en annexe C.
+d'outils et les sources. Le document technique décrit l'architecture et
+le plan de mise en œuvre en détail. Un glossaire est en annexe C.
 
 ## 2. Diagnostic et orientations stratégiques
 
@@ -130,7 +130,8 @@ l'accompagnement (section 3).
   l'accessibilité et l'impact écologique de la chaîne.
 - Hors périmètre : le code des applications et leurs performances de
   traitement ; la migration complète vers le cloud et le passage à
-  Kubernetes, qui demandent d'abord une montée en compétences ;
+  Kubernetes, avec la scalabilité automatique, qui demandent d'abord une
+  montée en compétences ;
   l'objectif d'un niveau « elite » de DORA dès la première année.
 
 ## 3. Nouvelle structure organisationnelle
@@ -150,18 +151,26 @@ poste n'est supprimé, ce sont les missions qui évoluent.
 
 ```mermaid
 flowchart TD
-  CTO["Maryam Karim, CTO<br/>Valide orientations et priorités"]
-  RI["Diego, responsable infrastructure<br/>Pilote la transformation"]
+  CTO["Maryam Karim, CTO<br/>Valide orientations, priorités et budget"]
+  RI["Diego, responsable infrastructure<br/>Arbitre et valide les jalons"]
+  ED["Expert DevOps<br/>Pilote la transformation"]
   GL["Équipe produit GlossaLearn<br/>9 Dev et UX + 1 référent Ops"]
   GF["Équipe produit GlossaFlow<br/>5 Dev et UX + 1 référent Ops"]
   PF["Équipe plateforme · 3 personnes<br/>Integration Team + Mathieu"]
   CTO --> RI
+  RI --> ED
   RI --> GL
-  RI --> GF
   RI --> PF
-  PF -. "pipeline et outils en libre-service" .-> GL
-  PF -. "pipeline et outils en libre-service" .-> GF
+  RI --> GF
+  GL -. "utilise le pipeline<br/>et les outils" .-> PF
+  GF -. "utilise le pipeline<br/>et les outils" .-> PF
 ```
+
+**Lecture du schéma.** Trait plein : lien hiérarchique. Trait pointillé :
+les équipes produit utilisent, en libre-service, le pipeline et les outils
+fournis par l'équipe plateforme. Les trois équipes et l'Expert DevOps
+dépendent de Diego, rattaché à Maryam Karim. L'Expert DevOps accompagne
+les équipes sans les diriger.
 
 | Équipe | Aujourd'hui | Demain | Mission |
 |---|---|---|---|
@@ -172,6 +181,13 @@ flowchart TD
 Les deux référents Ops sont les deux autres membres de la Production
 Team. Ils rejoignent les équipes produit au quotidien et gardent un lien
 fort avec l'équipe plateforme.
+
+**L'Expert DevOps.** Ce poste, récent, s'ajoute aux 19 personnes du schéma
+organisationnel. Il porte la feuille de route : préparer les jalons,
+construire le premier pipeline avec l'équipe plateforme, former et suivre
+les indicateurs. Il ne devient pas un passage obligé : les équipes
+appliquent elles-mêmes les changements, et l'équipe plateforme reprend la
+feuille de route à la fin de J4.
 
 **Pourquoi pas une « équipe DevOps » à part ?** Elle ajouterait un
 troisième silo entre Dev et Ops, et donc un passage de relais de plus.
@@ -207,7 +223,8 @@ on décale une action plutôt que d'en mener trop à la fois.
 | Profil | Ce qui change | Responsabilités |
 |---|---|---|
 | CTO (Maryam Karim) | Suit la transformation par jalons | Valide les priorités, le budget, le RTO et le RPO |
-| Responsable infrastructure (Diego) | Pilote la transformation | Arbitre entre les équipes, valide le passage d'un jalon à l'autre |
+| Responsable infrastructure (Diego) | Soutient la transformation auprès des équipes | Arbitre entre les équipes, valide le passage d'un jalon à l'autre, propose le budget |
+| Expert DevOps | Rôle nouveau, rattaché à Diego | Pilote la transformation : feuille de route, premier pipeline, formation, suivi des indicateurs |
 | Product Owner (rôle cité, absent de l'organigramme) | Un par produit, à nommer | Fixe les priorités du produit, y compris fiabilité, sécurité et accessibilité |
 | Développeurs backend et frontend | Ne s'arrêtent plus au code | Écrivent les tests automatisés, relisent les merge requests, suivent leur application après la release |
 | UX designers | Associés dès la conception et jusqu'aux tests | Intègrent l'accessibilité dans les maquettes et dans les critères d'acceptation |
@@ -230,8 +247,8 @@ Deux manques relevés par le rapport (section 2.2) reçoivent une réponse :
 
 | Rituel | Quand | Participants | Résultat |
 |---|---|---|---|
-| Revue des métriques | Chaque mois | Diego, Product Owners, un membre de chaque équipe | Métriques DORA et SLO relus, une à trois actions décidées |
-| Rétrospective de jalon | À la fin de chaque jalon | Toutes les équipes | Ce qu'on garde, ce qu'on change |
+| Revue des métriques | Chaque mois | Expert DevOps (animation), Diego, Product Owners, un membre de chaque équipe | Métriques DORA et SLO relus, une à trois actions décidées |
+| Rétrospective de jalon | À la fin de chaque jalon | Toutes les équipes, avec l'Expert DevOps | Ce qu'on garde, ce qu'on change |
 | Post-mortem sans recherche de coupable | Après chaque incident majeur | Les personnes concernées, Dev et Ops | Causes, actions correctives et responsables, par écrit |
 | On-call partagé | Rotation à définir | Ops et développeurs expérimentés | Une personne joignable et un suppléant |
 
@@ -309,8 +326,9 @@ l'équipe.
 La pratique passe avant la théorie : chaque formation s'appuie sur un
 cas réel de GlossaPro et arrive au moment où la compétence sert. Les
 supports sont accessibles aux personnes en situation de handicap (titres
-structurés, sous-titres des vidéos, textes alternatifs). Les durées et le
-budget seront estimés dans le document technique.
+structurés, sous-titres des vidéos, textes alternatifs). La formation
+représente 93 jours de travail, déjà comptés dans les charges de la
+section 4.4.
 
 ## 4. Stratégie d'automatisation et d'amélioration des processus
 
@@ -399,9 +417,9 @@ Précisions de mise en œuvre :
 ### 4.2 Actions prioritaires
 
 Les actions plus lourdes (*Challenge*) sont des projets planifiés. Elles
-reprennent les priorités du rapport (section 5) ; le document technique
-en donnera l'architecture, le calendrier, les responsables et les
-ressources.
+reprennent les priorités du rapport (section 5). L'architecture est résumée
+en section 4.3, le calendrier et les ressources en section 4.4 ; le détail
+est dans le document technique (sections 2 à 4).
 
 | Priorité | Action | Outils retenus |
 |---|---|---|
@@ -438,6 +456,60 @@ une grille pondérée et des critères éliminatoires. En résumé :
   gratuite. Le coût principal est le temps de prise en main, prévu dans
   le plan de formation.
 
+**L'architecture en un coup d'œil.** Ce schéma simplifié montre le SI visé à
+la fin de J3 ; le schéma complet est dans le document technique
+(section 2.4).
+
+```mermaid
+flowchart TB
+  DEV["Équipes produit<br/>écrivent le code"]
+  GIT["GitLab<br/>construit, teste et contrôle"]
+  STG["Intégration<br/>répétition avant la production"]
+  U(["Clients et utilisateurs"])
+  subgraph PROD["Production"]
+    GW["API gateway<br/>deux exemplaires"]
+    APP["GlossaFlow et GlossaLearn<br/>services doublés"]
+    DB[("Bases de données<br/>copies à jour")]
+  end
+  MON["Monitoring<br/>mesure et alerte les équipes"]
+  BAK[("Backups<br/>dont une copie hors ligne")]
+  DEV -- "1 · changement" --> GIT
+  GIT -- "2 · installation automatique" --> STG
+  STG -- "3 · release déclenchée<br/>par une personne" --> APP
+  U --> GW
+  GW --> APP
+  APP --> DB
+  APP -- "métriques et logs" --> MON
+  DB -- "backups" --> BAK
+  classDef default fill:#ffffff,stroke:#374151,color:#1f2937
+  classDef nouveau fill:#dcfce7,stroke:#166534,stroke-width:2px,color:#1f2937
+  class STG,MON,BAK nouveau
+  style PROD fill:#f9fafb,stroke:#6b7280,color:#1f2937
+```
+
+**Légende.** Fond vert, cadre vert épais : élément nouveau, ou absent de
+l'inventaire actuel. Fond blanc : élément existant ; « deux exemplaires »,
+« doublés » et « copies » signalent ce qui s'y ajoute.
+
+**Description du schéma.** Une équipe produit propose un changement dans
+GitLab, qui le construit, le teste et le contrôle. La version est d'abord
+installée en intégration. Si tout va bien, une personne déclenche la
+release en production. Les utilisateurs entrent par l'API gateway, qui
+répartit les demandes entre les exemplaires de chaque service. La
+production envoie ses métriques au monitoring, qui alerte les équipes, et
+ses données vers les backups.
+
+| Composant | À quoi il sert | Aujourd'hui | À la fin de J3 |
+|---|---|---|---|
+| API gateway | Entrée unique des utilisateurs | Un exemplaire | Deux exemplaires |
+| Services de GlossaFlow et de GlossaLearn | Faire fonctionner les applications | Un exemplaire chacun | Deux exemplaires, sur deux serveurs physiques |
+| Bases de données | Garder les données des clients | Un exemplaire chacune ; aucun backup décrit | Copies tenues à jour et backups testés |
+| GitLab | Ranger le code, construire, tester, contrôler | Code seulement ; Jenkins et Artifactory à côté | Code, pipeline et paquets au même endroit |
+| Ansible | Installer et configurer les serveurs | Présent, sans lien décrit avec les serveurs | Lancé par le pipeline, seul chemin vers la production |
+| Intégration | Vérifier une version avant les clients | Utilisée, mais absente de l'inventaire | Configurée comme la production |
+| Monitoring | Voir une panne avant les clients | « Limité », sans dashboard centralisé | Métriques, logs et alertes centralisés |
+| Backups | Retrouver les données après un incident | Aucun décrit | Automatiques, dont une copie hors ligne |
+
 Un pipeline de démonstration sur GitHub Actions, avec les mêmes
 contrôles, accompagnera cette proposition ; son README expliquera
 comment le transposer dans GitLab CI.
@@ -451,15 +523,52 @@ vérifiable : on ne passe au suivant que lorsqu'il est atteint.
 |---|---|---|
 | J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; référents Ops, référent sécurité et suppléants nommés ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les référents sont nommés ; les valeurs de départ sont connues |
 | J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; une copie hors ligne gardée sur un autre site ; alertes centralisées |
-| J2 · Accélérer | Actions de priorité 2, d'abord sur l'application pilote (interface de GlossaLearn), puis sur les autres | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
+| J2 · Accélérer | Actions de priorité 2, d'abord sur l'application pilote (interface de GlossaLearn), puis sur GlossaFlow, enfin sur les services de GlossaLearn | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
 | J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés ; MongoDB restauré à un instant précis lors d'un test |
 | J4 · Transformer | Actions de priorité 4 | Infrastructure décrite en code ; secrets dans un coffre centralisé |
+
+**Calendrier et ressources.** Le mois 1 commence quand la direction valide
+la proposition. Une journée (j) est le travail d'une personne pendant un
+jour.
+
+| Jalon | Mois | Charge estimée | À réunir avant de commencer |
+|---|---|---|---|
+| J0 | 1 | 56 j | Accord de la direction, référents nommés |
+| J1 | 2 et 3 | 88 j | RTO et RPO fixés, capacité des serveurs connue, matériel de backup |
+| J2 | 4 à 7 | 217 j | Un restore réussi |
+| J3 | 8 à 10 | 119 j | Toutes les applications dans GitLab CI, serveurs assez puissants |
+| J4 | 11 et 12 | 66 j | Serveurs décrits dans Ansible |
+| **Total** | **12 mois** | **546 j** | |
+
+- **Temps réservé.** L'équipe plateforme y consacre la moitié de son temps,
+  les référents Ops 40 % et les équipes produit 10 %. La production des
+  équipes continue. La charge représente 61 % de ce temps réservé ; le
+  reste couvre les imprévus. Le temps de pilotage (Expert DevOps et Diego)
+  s'ajoute à ce total.
+- **Précision.** C'est un ordre de grandeur : le besoin réel peut aller de
+  410 à 955 j environ. Dans le cas le plus défavorable, J4 est reporté ;
+  ce qui protège et accélère passe d'abord.
+- **Achats à faire chiffrer.** Indispensable : le matériel de backup. Selon
+  la capacité actuelle : un serveur de plus. En option : formations
+  externes, audit RGAA par un prestataire, GitLab Premium. Aucun montant
+  n'est avancé sans devis.
+
+Le calendrier détaillé, les responsables par étape et les références de ces
+valeurs sont dans le document technique (section 4 et annexes A et B).
 
 **Application pilote.** L'interface de GlossaLearn (GSL-FRONT-001) passe
 la première dans le nouveau pipeline. Elle n'a pas de base de données, ce
 qui simplifie le retour arrière, et son équipe compte un expert. Une
 panne la rendrait toutefois inaccessible aux utilisateurs : l'ancienne
 chaîne reste donc disponible jusqu'à la validation de la nouvelle.
+
+**GlossaFlow juste après.** Ses trois applications migrent en deuxième, car
+c'est là que les délais de deployment pèsent le plus. Elles ne passent pas
+en premier : l'équipe n'a pas d'expert et ses connaissances DevOps sont
+« faibles » (schéma organisationnel, page 3) ; le pilote permet de régler
+les premières difficultés avant son tour. GlossaFlow en profite pourtant
+dès J0, car la revue unique (QW1) réduit l'attente des approbations. Les
+deux services de GlossaLearn suivent.
 
 **Backups et RPO.** Le RPO (Recovery Point Objective) est la quantité de
 données qu'on accepte de perdre. Un backup quotidien seul peut perdre
@@ -515,6 +624,43 @@ la transition.
   regrouper sur PostgreSQL est une évolution à étudier plus tard : une
   seule base à maintenir, mais du code de GlossaLearn à modifier et des
   données à migrer (rapport, section 4.8).
+
+### 4.6 Effets sur la performance et la disponibilité
+
+Chaque solution répond à un problème relevé dans le rapport annuel. Les
+effets sont des objectifs, vérifiés par les métriques de la section 5.2.
+
+| Problème constaté | Solution | Effet attendu | Jalon |
+|---|---|---|---|
+| Panne ou attaque découverte après une heure | Monitoring et alertes centralisés | Équipe prévenue en quelques minutes | J1 |
+| Incident résolu en 4 h en moyenne | Alertes, procédures écrites, on-call ; retour automatisé à la version précédente en J2 | 1 h | J1 à J3 |
+| Données perdues après un incident matériel | Backups continus et restore testé | Environ une minute de données au maximum pour PostgreSQL | J1 |
+| Deployments de GlossaFlow en 8 h, avec un impact sur la disponibilité | Pipeline automatisé, tests bloquants | 2 h, et moins d'erreurs en production | J2 |
+| GlossaLearn disponible à 85 % pendant une campagne | API gateway et services doublés, base MongoDB en trois copies | 99,5 % sur 30 jours, soit 3 h 36 d'arrêt au plus | J3 |
+| GlossaLearn répond en 30 s pendant un pic | Charge partagée entre deux exemplaires ; load test avant chaque campagne | 5 s au plus | J3 |
+| Attaque DDoS : 1 h d'interruption | Alerte sur le trafic, nombre de requêtes limité par adresse, filtrage par l'opérateur Internet ou l'hébergeur | Interruption plus courte ; aucune protection n'est totale | J1 |
+| GlossaFlow traite un document en 15 min pour 5 visées | Mesure du temps de chaque étape | Cause identifiée ; aucun gain promis à ce stade | J1 |
+
+**Avant une campagne.** Un load test simule l'affluence attendue. Il vérifie
+aussi qu'un exemplaire tient la charge seul, au cas où l'autre tomberait
+en panne. Sinon, un exemplaire est ajouté avec Ansible, si les serveurs le
+permettent.
+
+**Deux limites à connaître.**
+
+- **Pas de scalabilité automatique la première année.** Les services
+  fonctionnent sur des machines virtuelles : ajouter un exemplaire reste
+  une action préparée par une personne. Kubernetes saurait le faire seul ;
+  c'est une évolution, après la montée en compétences.
+- **Un exemplaire de secours, pas deux.** Google conseille d'en prévoir deux
+  de plus que le nécessaire
+  ([SRE Book](https://sre.google/sre-book/service-best-practices/)). Avec
+  4 serveurs physiques, un seul est plus réaliste pour commencer.
+
+La protection contre les attaques DDoS suit le
+[guide de l'ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/NP_Guide_DDoS.pdf) :
+les équipements d'une entreprise ne suffisent pas face à une grosse
+attaque, il faut aussi l'aide de l'opérateur.
 
 ## 5. Critères d'évaluation et bonnes pratiques
 
@@ -634,10 +780,10 @@ résultats garantis :
 | Étape | Responsable |
 |---|---|
 | Valider cette proposition et les décisions ci-dessous | Maryam Karim |
-| Présenter la démarche aux équipes et recueillir leurs craintes | Diego |
+| Présenter la démarche aux équipes et recueillir leurs craintes | Expert DevOps, avec Diego |
 | Nommer les référents Ops, le référent sécurité et les suppléants | Diego |
 | Corriger les 5 failles urgentes | Équipes produit, avec l'équipe plateforme |
-| Lancer les quick wins et mesurer les valeurs de départ | Toutes les équipes, pilotées par Diego |
+| Lancer les quick wins et mesurer les valeurs de départ | Toutes les équipes, coordonnées par l'Expert DevOps |
 
 **Décisions attendues de la direction.**
 
@@ -648,8 +794,11 @@ résultats garantis :
    large.
 4. Former un développeur ou recruter pour les services Python.
 5. Nommer un Product Owner par produit.
-6. Confirmer les points inconnus : édition de GitLab, outil de
-   monitoring actuel, messagerie.
+6. Faire chiffrer le matériel de backup et confirmer le temps réservé à
+   chaque équipe (section 4.4).
+7. Confirmer les points inconnus : capacité des serveurs, édition de
+   GitLab, outil de monitoring actuel, messagerie, protection anti-DDoS
+   de l'opérateur Internet ou de l'hébergeur.
 
 **Conditions de succès.**
 
@@ -715,9 +864,11 @@ traiter les causes qui n'avaient pas été prévues.
 | Build | Transformation du code en application exécutable |
 | CI/CD | Continuous Integration / Continuous Delivery : construire, tester et préparer la livraison automatiquement à chaque changement |
 | Deployment | Installation d'une version dans un environnement |
+| DDoS | Distributed Denial of Service : attaque qui sature un service sous un grand nombre de demandes |
 | DORA | DevOps Research and Assessment : programme de recherche qui a défini cinq métriques de livraison |
 | Hotfix | Correction urgente d'un problème en production |
 | IaC | Infrastructure as Code : serveurs et configuration décrits dans des fichiers |
+| Load test | Simulation d'une forte affluence, pour connaître la limite d'un service |
 | Maintainer | Rôle GitLab qui autorise notamment à fusionner dans une branch protégée |
 | Merge request | Demande de fusion d'un changement, relue avant d'être acceptée |
 | On-call | Personne joignable pour traiter un incident |

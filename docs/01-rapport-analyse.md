@@ -88,6 +88,7 @@ direction et aux équipes : il ne décrit pas encore la mise en œuvre.
 |---|---|
 | Maryam Karim, CTO | Commanditaire ; valide les orientations et les priorités |
 | Diego Mendez, responsable infrastructure | Responsable des quatre équipes ; référent technique du projet |
+| Expert DevOps, rattaché à Diego Mendez | Auteur de ce rapport ; pilote la transformation |
 | Équipe GlossaLearn (9 personnes) et équipe GlossaFlow (5 personnes) | Développent les applications ; premières utilisatrices du pipeline |
 | Integration Team (2 personnes) et Production Team (3 personnes) | Déploient et exploitent aujourd'hui ; leur rôle évolue avec l'automatisation |
 | Clients et utilisateurs, dont les élèves et les personnes en situation de handicap | Subissent les pannes et les lenteurs ; concernés par l'accessibilité |
@@ -464,10 +465,10 @@ Boot 4.2 demande au moins Java 17.
 - Aucune version n'est documentée : ni les fins de support ni les failles
   connues ne peuvent être vérifiées, alors que la dernière analyse a
   trouvé 15 failles critiques (rapport annuel, p. 4).
-- La stack est hétérogène : trois langages (Java, JavaScript ou TypeScript, Python), deux
-  frameworks frontend et deux moteurs de base de données pour onze
-  développeurs. Chaque technologie demande sa propre chaîne de build, de
-  tests et de mises à jour.
+- La stack est hétérogène : trois langages (Java, JavaScript ou
+  TypeScript, Python), deux frameworks frontend et deux moteurs de base de
+  données pour onze développeurs. Chaque technologie demande sa propre
+  chaîne de build, de tests et de mises à jour.
 - Les mises à jour sont manuelles (section 2.1), alors que les rythmes de
   publication sont rapides : elles ne peuvent pas suivre.
 - Deux licences sont plus restrictives que les autres : SSPL pour
@@ -820,7 +821,7 @@ flowchart TB
     RUN["INT-RUN · runner<br/>build et tests"]
     SON["INT-SON · SonarQube"]
     ANS["INT-ANS · runner protégé<br/>Ansible"]
-    MON["INT-MON · Prometheus<br/>Grafana · Loki"]
+    MON["INT-MON · métriques et logs<br/>Prometheus<br/>Grafana · Loki"]
     BAK["INT-BAK · dépôt de backups"]
   end
   OFF[("Copie chiffrée hors ligne<br/>autre site")]
@@ -834,17 +835,18 @@ flowchart TB
   GSLB1 --> GSLDB
   GSLB2 --> GSLDB
   GSLB2 --> GSLR
-  RUN -- "récupère les jobs" --> GIT
+  GIT -- "jobs" --> RUN
   RUN --> SON
-  ANS -- "récupère les jobs et paquets" --> GIT
+  GIT -- "jobs et paquets" --> ANS
   ANS -- "deployment automatique" --> STGA
   ANS -- "release déclenchée<br/>par une personne" --> PROD
-  PROD -- "métriques et logs" --> MON
-  PROD -- "backups" --> BAK
+  PROD --> MON
+  GSFDB --> BAK
+  GSLDB --> BAK
   BAK --> OFF
   classDef default fill:#ffffff,stroke:#374151,color:#1f2937
   classDef nouveau fill:#dcfce7,stroke:#166534,stroke-width:2px,color:#1f2937
-  class LB,STGA,RUN,SON,MON,BAK,OFF nouveau
+  class STGA,RUN,SON,MON,BAK,OFF nouveau
   style PROD fill:#f9fafb,stroke:#6b7280,color:#1f2937
   style GSF fill:#ffffff,stroke:#9ca3af,color:#1f2937
   style GSL fill:#ffffff,stroke:#9ca3af,color:#1f2937

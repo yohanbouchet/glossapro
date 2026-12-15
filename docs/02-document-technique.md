@@ -173,7 +173,7 @@ flowchart TB
     RUN["INT-RUN · runner<br/>build et tests"]
     SON["INT-SON · SonarQube"]
     ANS["INT-ANS · runner protégé<br/>Ansible"]
-    MON["INT-MON · Prometheus<br/>Grafana · Loki"]
+    MON["INT-MON · métriques et logs<br/>Prometheus<br/>Grafana · Loki"]
     BAK["INT-BAK · dépôt de backups"]
   end
   OFF[("Copie chiffrée hors ligne<br/>autre site")]
@@ -187,17 +187,18 @@ flowchart TB
   GSLB1 --> GSLDB
   GSLB2 --> GSLDB
   GSLB2 --> GSLR
-  RUN -- "récupère les jobs" --> GIT
+  GIT -- "jobs" --> RUN
   RUN --> SON
-  ANS -- "récupère les jobs et paquets" --> GIT
+  GIT -- "jobs et paquets" --> ANS
   ANS -- "deployment automatique" --> STGA
   ANS -- "release déclenchée<br/>par une personne" --> PROD
-  PROD -- "métriques et logs" --> MON
-  PROD -- "backups" --> BAK
+  PROD --> MON
+  GSFDB --> BAK
+  GSLDB --> BAK
   BAK --> OFF
   classDef default fill:#ffffff,stroke:#374151,color:#1f2937
   classDef nouveau fill:#dcfce7,stroke:#166534,stroke-width:2px,color:#1f2937
-  class LB,STGA,RUN,SON,MON,BAK,OFF nouveau
+  class STGA,RUN,SON,MON,BAK,OFF nouveau
   style PROD fill:#f9fafb,stroke:#6b7280,color:#1f2937
   style GSF fill:#ffffff,stroke:#9ca3af,color:#1f2937
   style GSL fill:#ffffff,stroke:#9ca3af,color:#1f2937
@@ -223,7 +224,7 @@ copie hors ligne.
 | Point faible actuel | Réponse | Jalon |
 |---|---|---|
 | API gateway en un seul exemplaire | Deux exemplaires et une adresse IP virtuelle (Keepalived). Si la gateway actuelle ne sait pas répartir la charge, HAProxy est proposé devant les services | J3 |
-| Services en un seul exemplaire | Deux exemplaires, sur deux serveurs physiques différents | J3 |
+| Services en un seul exemplaire | Deux exemplaires, sur deux serveurs physiques différents ; chacun doit tenir la charge seul, ce qu'un load test vérifie | J3 |
 | Bases de données en un seul exemplaire | PostgreSQL répliqué ; MongoDB en replica set de trois membres | J3 |
 | Cache de GlossaLearn en un seul exemplaire | Accepté : sa panne interrompt les notifications, pas l'application (effet exact à confirmer) | — |
 | Aucun backup décrit | pgBackRest et mongodump, règle 3-2-1, sur un autre serveur physique que les bases | J1 |
@@ -427,11 +428,17 @@ Un backup est vérifié avant chaque migration.
 | Ansible (INT-ANS) | Devient le runner protégé : aucun serveur de plus | Gardé |
 | API gateway | Gardée, puis doublée ; produit à confirmer | Gardée |
 
-**Ordre de migration.** L'interface de GlossaLearn d'abord (pilote), puis
-les autres interfaces et services, et en dernier les services reliés aux
-bases de données les plus critiques. Pour chaque application, l'ancienne
-chaîne n'est retirée qu'après une release et un retour arrière réussis
-avec la nouvelle.
+**Ordre de migration.**
+
+1. **Le pilote : l'interface de GlossaLearn.** Pas de base de données, et un
+   expert dans l'équipe.
+2. **GlossaFlow** : l'interface, puis les deux services. C'est là que les
+   délais de deployment pèsent le plus ; son équipe, sans expert, profite
+   de l'expérience du pilote.
+3. **Les deux services de GlossaLearn**, reliés à MongoDB.
+
+Pour chaque application, l'ancienne chaîne n'est retirée qu'après une
+release et un retour arrière réussis avec la nouvelle.
 
 ## 4. Plan de mise en œuvre
 
@@ -466,7 +473,8 @@ gantt
   section J2
     Ansible, intégration, modèles      :2001-04-01, 2001-06-01
     Migration du pilote                :2001-05-01, 2001-06-15
-    Cinq autres applications           :2001-06-15, 2001-08-01
+    GlossaFlow, trois applications     :2001-06-15, 2001-07-12
+    GlossaLearn, deux services         :2001-07-12, 2001-08-01
     Tests automatisés                  :2001-05-01, 2001-08-01
   section J3
     Arrêt de Jenkins et d'Artifactory  :2001-08-01, 2001-09-01
@@ -496,22 +504,29 @@ La matrice RACI indique, pour chaque étape, qui **réalise** (R), qui
 **rend compte** du résultat (A, *accountable*), qui est **consulté** (C)
 et qui est **informé** (I). Il y a un seul A par ligne.
 
-| Jalon | Étape | Maryam Karim | Diego | Équipe plateforme | Référents Ops | Équipes produit |
-|---|---|---|---|---|---|---|
-| J0 | Corriger les 5 failles urgentes | I | A | C | C | R |
-| J0 | Remplacer les cinq approbations | A | R | C | C | C |
-| J0 | Sortir les secrets des scripts et les changer | I | A | R | R | C |
-| J1 | Fixer le RTO et le RPO | A | R | C | C | C |
-| J1 | Backups et tests de restore | I | I | A, R | R | I |
-| J1 | Monitoring et alertes | I | I | A, R | R | C |
-| J2 | Ansible et modèles de pipeline | — | I | A, R | R | C |
-| J2 | Migrer une application et ses tests | — | I | C | R | A, R |
-| J3 | Arrêter Jenkins et Artifactory | I | A | R | C | C |
-| J3 | Doubler les composants critiques | I | C | A, R | R | C |
-| J3 | Accessibilité | I | I | C | — | A, R |
-| J4 | OpenBao et OpenTofu | I | C | A, R | R | C |
-| Tous | Valider le passage au jalon suivant | I | A, R | C | C | C |
-| Tous | Budget et achats | A | R | C | — | — |
+| Jalon | Étape | Maryam Karim | Diego | Expert DevOps | Équipe plateforme | Référents Ops | Équipes produit |
+|---|---|---|---|---|---|---|---|
+| J0 | Corriger les 5 failles urgentes | I | A | C | C | C | R |
+| J0 | Remplacer les cinq approbations | A | R | R | C | C | C |
+| J0 | Sortir les secrets des scripts et les changer | I | I | A | R | R | C |
+| J1 | Fixer le RTO et le RPO | A | R | C | C | C | C |
+| J1 | Backups et tests de restore | I | I | C | A, R | R | I |
+| J1 | Monitoring et alertes | I | I | C | A, R | R | C |
+| J2 | Ansible et modèles de pipeline | — | I | R | A, R | R | C |
+| J2 | Migrer une application et ses tests | — | I | C | C | R | A, R |
+| J3 | Arrêter Jenkins et Artifactory | I | A | C | R | C | C |
+| J3 | Doubler les composants critiques | I | C | C | A, R | R | C |
+| J3 | Accessibilité | I | I | C | C | — | A, R |
+| J4 | OpenBao et OpenTofu | I | C | C | A, R | R | C |
+| Tous | Suivre la feuille de route et les indicateurs | I | C | A, R | C | C | C |
+| Tous | Formation et accompagnement au changement | I | C | A, R | R | R | C |
+| Tous | Valider le passage au jalon suivant | I | A | R | C | C | C |
+| Tous | Budget et achats | A | R | C | C | — | — |
+
+L'Expert DevOps, rattaché à Diego, pilote la transformation. Les équipes
+restent responsables de ce qu'elles garderont ensuite : le pipeline et les
+serveurs pour l'équipe plateforme, les applications pour les équipes
+produit.
 
 Dans l'équipe plateforme, le référent sécurité suit les failles et les
 secrets. Chaque tâche critique a toujours deux personnes capables de la
@@ -551,7 +566,8 @@ pendant un jour. Le pourcentage compare la charge au temps disponible.
   l'effort. Le seuil d'environ 60 % conseillé par le DSDM (rapport,
   section 3.1) est respecté.
 
-S'y ajoute le pilotage par Diego : environ 2 jours par mois.
+Le pilotage n'est pas compris dans ce total : l'Expert DevOps mène la
+transformation, et Diego y consacre environ 2 jours par mois (hypothèse).
 
 **Ressources techniques.**
 
@@ -579,6 +595,7 @@ achats ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
 | Serveur supplémentaire | J1 à J3 | Si la capacité actuelle ne suffit pas |
 | Formations externes | J0 à J4 | Option : Ahmed et Mathieu peuvent assurer une partie |
 | Audit RGAA par un prestataire | J3 | Option : regard extérieur sur l'audit interne |
+| Protection anti-DDoS de l'opérateur Internet ou de l'hébergeur | J1 | À vérifier d'abord : elle est parfois comprise dans le contrat |
 | Compensation des astreintes | À partir de J1 | Seulement si l'on-call dépasse les heures ouvrées |
 | GitLab Premium | — | Option : approbations obligatoires, environnements protégés |
 
@@ -800,6 +817,7 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 |---|---|---|
 | Release défectueuse | Smoke tests, puis version précédente réinstallée par Ansible | Aucune |
 | Panne d'un serveur physique | À partir de J3, le second exemplaire prend le relais ; avant, reconstruction (avec Ansible à partir de J2) et restore | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
+| Attaque DDoS | Alerte sur le trafic ; nombre de requêtes limité par adresse à l'API gateway ; si la connexion est saturée, filtrage demandé à l'opérateur Internet ou à l'hébergeur ([ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/NP_Guide_DDoS.pdf)) | Aucune |
 | Suppression par erreur | Restore à l'instant qui précède l'erreur | Comme ci-dessus |
 | Ransomware | Procédure détaillée ci-dessous | Depuis le dernier backup sain ; au pire, depuis la dernière copie hors ligne |
 | Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
@@ -807,7 +825,8 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 
 Le délai visé est d'une heure (RTO, hypothèse à valider) pour les
 incidents courants. Après un ransomware, il sera plus long : le premier
-exercice donnera une valeur réaliste.
+exercice donnera une valeur réaliste. Pendant une attaque DDoS, il dépend
+aussi de l'opérateur : ses contacts d'urgence sont notés à l'avance.
 
 **Ransomware : les étapes, dans l'ordre.** Elles suivent les conseils de
 [Cybermalveillance.gouv.fr](https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/rancongiciels-ransomwares)
@@ -905,7 +924,7 @@ diront s'ils sont atteints.
 **Prochaines étapes.**
 
 1. Confirmer les hypothèses : édition de GitLab, capacité des serveurs,
-   API gateway.
+   API gateway, protection anti-DDoS de l'opérateur.
 2. Corriger les 5 failles urgentes et lancer les quick wins (J0).
 3. Revoir l'estimation des charges avec les équipes.
 4. Préparer le matériel de backup pour J1.
@@ -945,7 +964,7 @@ rapport, section 3.1.
 | J0 | Formation : Git, secrets | B11 | 3 | 2 | 8 | 13 |
 | J1 | Backups PostgreSQL et MongoDB, règle 3-2-1 | B4 | 15 | 8 | 0 | 23 |
 | J1 | Backup et restore de GitLab | B4 | 4 | 0 | 0 | 4 |
-| J1 | Prometheus, Grafana, Loki, alertes | B5 | 18 | 5 | 2 | 25 |
+| J1 | Prometheus, Grafana, Loki, alertes, limite de requêtes | B5 | 18 | 5 | 2 | 25 |
 | J1 | Métriques des 6 services, SLO | B5 | 2 | 2 | 8 | 12 |
 | J1 | Comptes nominatifs, 2FA, revue des droits | B3 | 3 | 1 | 1 | 5 |
 | J1 | Organisation de l'on-call | B9 | 1 | 2 | 1 | 4 |
@@ -954,13 +973,13 @@ rapport, section 3.1.
 | J2 | Environnement d'intégration | B1 | 8 | 2 | 0 | 10 |
 | J2 | Modèles de pipeline, runner protégé, SonarQube | B1 | 24 | 0 | 0 | 24 |
 | J2 | Migration du pilote | B1 | 5 | 2 | 5 | 12 |
-| J2 | Migration des 5 autres applications | B1 | 10 | 10 | 20 | 40 |
+| J2 | Migration de GlossaFlow, puis des services de GlossaLearn | B1 | 10 | 10 | 20 | 40 |
 | J2 | Tests automatisés, de 40 à 80 % | B2 | 6 | 0 | 50 | 56 |
 | J2 | SBOM, Renovate, pipeline planifié | B3 | 6 | 0 | 0 | 6 |
 | J2 | Chemin des hotfixes | B9 | 1 | 1 | 1 | 3 |
 | J2 | Formation : tests, GitLab CI, Ansible | B11 | 10 | 4 | 22 | 36 |
 | J3 | Registries de GitLab, arrêt de Jenkins et d'Artifactory | B10 | 8 | 0 | 2 | 10 |
-| J3 | API gateway et services doublés, tests de charge | B8 | 19 | 9 | 6 | 34 |
+| J3 | API gateway et services doublés, load tests | B8 | 19 | 9 | 6 | 34 |
 | J3 | Réplication des bases, backup continu de MongoDB | B8 | 15 | 7 | 2 | 24 |
 | J3 | Passage de Redis à Valkey | B3 | 2 | 1 | 1 | 4 |
 | J3 | Audit RGAA, corrections, axe-core | B12 | 1 | 0 | 32 | 33 |
@@ -981,7 +1000,8 @@ par priorité, et PCI DSS v4.0.1, la norme des données de carte bancaire.
 | Valeur retenue | Référence | Ce que dit la référence |
 |---|---|---|
 | Équipe plateforme : 50 % du temps pour le projet | [Google, SRE Book](https://sre.google/sre-book/eliminating-toil/) | Au moins 50 % du temps de chaque SRE va aux projets, le reste à l'exploitation |
-| Référents Ops : 40 % ; équipes produit : 10 % | **Aucune norme** : hypothèse à valider avec Diego | — |
+| Référents Ops : 40 % ; équipes produit : 10 % ; Diego : 2 jours par mois | **Aucune norme** : hypothèses à valider avec Diego | — |
+| Deux exemplaires par service | [Google, SRE Book](https://sre.google/sre-book/service-best-practices/) | Deux de plus que le nécessaire pendant un pic (N + 2). Écart assumé : un seul de plus, car GlossaPro n'a que 4 serveurs physiques |
 | Fourchette de − 25 % à + 75 % | PMBOK Guide, 6e édition, cité par [Rebel's Guide to PM](https://rebelsguidetopm.com/rom-estimate/) | Précision d'un ordre de grandeur en début de projet |
 | Ouverture du coffre : 3 parts sur 5 | [OpenBao](https://openbao.org/docs/commands/operator/init/) ; PCI DSS, 3.7.6 | Réglage par défaut ; une clé ne dépend jamais d'une seule personne |
 | Tokens et mots de passe des bases : 90 jours | [CIS AWS Foundations Benchmark, 1.13](https://docs.aws.amazon.com/securityhub/latest/userguide/iam-controls.html) | Clés d'accès renouvelées tous les 90 jours au plus ; appliqué ici par analogie |
