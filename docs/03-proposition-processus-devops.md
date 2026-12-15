@@ -9,6 +9,55 @@ présenter brièvement les défis identifiés et les raisons pour lesquelles
 une transformation DevOps est nécessaire. Public : responsables d'équipes
 et direction. À rédiger en dernier. -->
 
+**L'essentiel.** GlossaPro peut livrer plus vite et plus sûrement sans
+tout changer d'un coup. Cette proposition s'appuie sur GitLab, déjà en
+place, rapproche les équipes Dev et Ops, et avance par cinq jalons, de
+J0 à J4 : d'abord ce qui protège, ensuite ce qui accélère, enfin ce qui
+transforme. Les premières actions demandent peu d'effort et aucun poste
+n'est supprimé.
+
+**Contexte.** GlossaPro édite GlossaFlow (traduction automatique) et
+GlossaLearn (apprentissage des langues). L'entreprise grandit vite, et
+sa façon de livrer n'a pas suivi. Le rapport d'analyse a mesuré les
+conséquences :
+
+- un deployment prend 8 h au lieu des 2 h visées, et attend 24 h en
+  moyenne l'approbation de cinq personnes ;
+- 60 % des tests restent manuels, et 10 bugs critiques ont été trouvés
+  en production après le dernier deployment ;
+- la dernière analyse de sécurité a révélé 15 failles critiques, dont 5
+  urgentes ;
+- un incident est détecté après une heure et résolu en 4 h, et des
+  données ont déjà été perdues.
+
+**Pourquoi une transformation DevOps ?** Ces difficultés ont une cause
+commune : Dev et Ops travaillent séparément et se transmettent le
+travail à la main. Ajouter un outil ne suffirait pas. Il faut changer
+ensemble l'organisation, les processus et les outils.
+
+**Objectifs de ce document.**
+
+1. Proposer une organisation où Dev et Ops partagent la responsabilité
+   de la production.
+2. Définir les actions, leur ordre et les critères pour passer d'une
+   étape à la suivante.
+3. Donner à la direction les éléments pour décider et suivre les
+   progrès.
+
+**À qui s'adresse-t-il ?** À la direction et aux responsables d'équipes.
+
+| Pour savoir | Lire |
+|---|---|
+| Où va GlossaPro et pourquoi | Section 2 |
+| Ce qui change pour les équipes | Section 3 |
+| Par quoi commencer et dans quel ordre | Section 4 |
+| Comment mesurer les progrès | Section 5 |
+| Ce que la direction doit décider | Section 6 |
+
+Le rapport d'analyse contient les constats détaillés, les comparaisons
+d'outils et les sources. Le document technique décrira l'architecture et
+le plan de mise en œuvre. Un glossaire est en annexe C.
+
 ## 2. Diagnostic et orientations stratégiques
 
 <!-- Consigne du modèle : rappel des problématiques clés de l'audit ;
@@ -401,9 +450,15 @@ vérifiable : on ne passe au suivant que lorsqu'il est atteint.
 |---|---|---|
 | J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; référents Ops, référent sécurité et suppléants nommés ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les référents sont nommés ; les valeurs de départ sont connues |
 | J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; une copie hors ligne gardée sur un autre site ; alertes centralisées |
-| J2 · Accélérer | Actions de priorité 2, d'abord sur une application pilote, puis sur les autres | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
+| J2 · Accélérer | Actions de priorité 2, d'abord sur l'application pilote (interface de GlossaLearn), puis sur les autres | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
 | J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés ; MongoDB restauré à un instant précis lors d'un test |
 | J4 · Transformer | Actions de priorité 4 | Infrastructure décrite en code ; secrets dans un coffre centralisé |
+
+**Application pilote.** L'interface de GlossaLearn (GSL-FRONT-001) passe
+la première dans le nouveau pipeline. Elle n'a pas de base de données, ce
+qui simplifie le retour arrière, et son équipe compte un expert. Une
+panne la rendrait toutefois inaccessible aux utilisateurs : l'ancienne
+chaîne reste donc disponible jusqu'à la validation de la nouvelle.
 
 **Backups et RPO.** Le RPO (Recovery Point Objective) est la quantité de
 données qu'on accepte de perdre. Un backup quotidien seul peut perdre
@@ -549,7 +604,131 @@ suivante : elle est gardée, modifiée ou abandonnée.
 étapes, responsabilités et conditions de succès de la transformation. À
 rédiger en dernier. -->
 
+**Points clés.**
+
+- **Une organisation plus simple.** Deux équipes produit livrent et
+  suivent leur application ; une équipe plateforme leur fournit les
+  outils. Chaque tâche critique est maîtrisée par au moins deux
+  personnes.
+- **Moins d'outils.** GitLab remplace progressivement Jenkins et
+  Artifactory.
+- **Une avancée par étapes.** Chaque jalon a des critères de sortie
+  vérifiables.
+- **Des décisions appuyées sur des mesures.** Les métriques sont relues
+  chaque mois, sans servir à juger les personnes.
+
+**Bénéfices attendus.** Ce sont des objectifs à mesurer, pas des
+résultats garantis :
+
+| Pour qui | Aujourd'hui | Objectif |
+|---|---|---|
+| Clients | GlossaLearn disponible à 85 % pendant une campagne | 99,5 % sur 30 jours |
+| Clients | Incident résolu en 4 h en moyenne | 1 h |
+| Équipes | Deployment en 8 h, largement manuel | 2 h, automatisé |
+| Équipes | 40 % des tests automatisés | 80 % |
+| Direction | 3 % des transactions des dernières 24 h perdues lors d'un incident | Environ une minute de données au maximum pour PostgreSQL |
+
+**Prochaines étapes.**
+
+| Étape | Responsable |
+|---|---|
+| Valider cette proposition et les décisions ci-dessous | Maryam Karim |
+| Présenter la démarche aux équipes et recueillir leurs craintes | Diego |
+| Nommer les référents Ops, le référent sécurité et les suppléants | Diego |
+| Corriger les 5 failles urgentes | Équipes produit, avec l'équipe plateforme |
+| Lancer les quick wins et mesurer les valeurs de départ | Toutes les équipes, pilotées par Diego |
+
+**Décisions attendues de la direction.**
+
+1. Remplacer les cinq approbations par une revue selon le risque.
+2. Fixer le RTO, le RPO de chaque base et la fréquence de la copie hors
+   ligne.
+3. Choisir les horaires de l'on-call : heures ouvrées, ou astreinte plus
+   large.
+4. Former un développeur ou recruter pour les services Python.
+5. Nommer un Product Owner par produit.
+6. Confirmer les points inconnus : édition de GitLab, outil de
+   monitoring actuel, messagerie.
+
+**Conditions de succès.**
+
+- La direction soutient la démarche et protège du temps pour la
+  formation et les quick wins.
+- Les équipes participent aux choix, et leurs craintes sont entendues.
+- Un jalon n'est pas déclaré terminé tant que ses critères ne sont pas
+  atteints.
+- La charge de l'équipe plateforme est surveillée : mieux vaut décaler
+  une action que tout mener en même temps.
+
 ## Annexes
 
 <!-- Consigne du modèle : diagrammes organisationnels, plans de formation,
 exemples de chartes d'équipe, études de cas. -->
+
+L'organigramme cible est en section 3.1 et le plan de formation en
+section 3.4.
+
+### Annexe A. Exemple de charte d'équipe
+
+Cette charte est un point de départ : chaque équipe produit l'adapte et
+la valide lors de sa première rétrospective.
+
+1. **Nous livrons ensemble.** Une fonctionnalité est terminée quand elle
+   fonctionne en production, pas quand le code est écrit.
+2. **Tout changement passe par Git** et par une merge request relue par
+   une autre personne.
+3. **Un pipeline rouge est prioritaire.** On le répare avant d'ajouter
+   du nouveau code.
+4. **Aucun secret dans le code.** Un secret publié par erreur est
+   signalé tout de suite et remplacé.
+5. **Nous parlons des erreurs sans chercher de coupable.**
+6. **Nous partageons ce que nous savons.** Une tâche critique n'est
+   jamais connue d'une seule personne.
+7. **Nous pensons à tous les utilisateurs.** L'accessibilité se vérifie
+   à chaque livraison.
+
+### Annexe B. Étude de cas : un deployment difficile, avant et après
+
+Le rapport annuel cite plusieurs difficultés lors de deployments récents
+(pages 3, 6 et 9). Elles sont réunies ici pour illustrer les changements
+proposés ; le rapport ne précise pas s'il s'agit toujours du même
+deployment.
+
+| Ce qui s'est passé | Ce qui change | Jalon |
+|---|---|---|
+| Erreurs de communication entre équipes : 4 h de retard | Notifications automatiques, puis pipeline sans transmission manuelle | J0, puis J2 |
+| 15 % des builds en erreur, à cause de l'intégration entre GitLab et Jenkins | Build dans GitLab CI : plus de synchronisation entre deux outils | J2 |
+| 10 bugs critiques découverts en production | Tests automatisés à chaque changement, bloquants en cas d'échec | J2 |
+| 12 h de délai, avec un impact sur la disponibilité | Release automatisée, déclenchée par une personne, avec un retour arrière préparé pour les changements à risque | J2 |
+| 24 h d'attente en moyenne pour les approbations | Une revue selon le risque et un pipeline vert | J0 |
+
+Limite : ces changements réduisent les causes connues, mais ne
+garantissent pas l'absence d'incident. Le post-mortem sert justement à
+traiter les causes qui n'avaient pas été prévues.
+
+### Annexe C. Glossaire
+
+| Terme | Définition simple |
+|---|---|
+| Artifact | Fichier produit par un build, prêt à être installé |
+| Build | Transformation du code en application exécutable |
+| CI/CD | Continuous Integration / Continuous Delivery : construire, tester et préparer la livraison automatiquement à chaque changement |
+| Deployment | Installation d'une version dans un environnement |
+| DORA | DevOps Research and Assessment : programme de recherche qui a défini cinq métriques de livraison |
+| Hotfix | Correction urgente d'un problème en production |
+| IaC | Infrastructure as Code : serveurs et configuration décrits dans des fichiers |
+| Maintainer | Rôle GitLab qui autorise notamment à fusionner dans une branch protégée |
+| Merge request | Demande de fusion d'un changement, relue avant d'être acceptée |
+| On-call | Personne joignable pour traiter un incident |
+| Pipeline | Suite d'étapes automatiques, du code à la livraison ; « vert » s'il a réussi, « rouge » s'il a échoué |
+| Post-mortem | Analyse écrite d'un incident, pour éviter qu'il se reproduise |
+| Quick win | Action utile, rapide et peu coûteuse |
+| Registry | Espace de stockage des artifacts ou des images de containers |
+| Release | Mise à disposition d'une nouvelle version aux utilisateurs |
+| RGAA | Référentiel général d'amélioration de l'accessibilité |
+| RGESN | Référentiel général d'écoconception de services numériques |
+| RPO | Recovery Point Objective : quantité de données qu'on accepte de perdre |
+| RTO | Recovery Time Objective : durée d'interruption maximale acceptée |
+| Runner | Machine qui exécute les étapes du pipeline |
+| SAST | Static Application Security Testing : recherche de failles dans le code, sans l'exécuter |
+| SLO | Service Level Objective : niveau de service visé, par exemple 99,5 % de disponibilité |
