@@ -1227,8 +1227,8 @@ gardé pour les serveurs, Prometheus prenant en charge les applications
   Python.
 
 **Retenu : les registries de GitLab**, après la migration vers GitLab CI.
-Artifactory reste en lecture seule pendant la transition, puis son
-abonnement peut être arrêté.
+Artifactory passe en lecture seule une fois la dernière application
+migrée, puis son abonnement peut être arrêté.
 
 ### 4.7 Infrastructure as Code et configuration (besoin B6)
 
@@ -1320,7 +1320,7 @@ transformer enfin.
 | 1 | Corriger les 5 failles urgentes ; sortir les secrets des scripts et les détecter à chaque commit | B3 | Variables protégées de GitLab, gitleaks |
 | 1 | Mettre en place des backups automatisés et un test de restore régulier | B4 | pgBackRest, copie chiffrée hors site |
 | 1 | Centraliser le monitoring et les alertes | B5 | Prometheus, Grafana, Loki |
-| 2 | Automatiser la chaîne, du commit à l'integration environment, avec tests et contrôles de sécurité | B1, B2, B3 | GitLab CI, SonarQube, Trivy |
+| 2 | Automatiser la chaîne, du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | B1, B2, B3 | GitLab CI, SonarQube, Trivy |
 | 2 | Placer les scripts et la configuration des Ops dans Git | B6 | Ansible |
 | 2 | Remplacer les cinq approbations par des contrôles automatiques et une revue proportionnée au risque ; définir le chemin des hotfixes | B7, B9 | GitLab CI (merge request acceptée seulement si le pipeline réussit) |
 | 3 | Regrouper les outils : registries de GitLab à la place d'Artifactory, arrêt de Jenkins | B10 | GitLab |

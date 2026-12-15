@@ -55,11 +55,11 @@ lieu d'en ajouter.
 
 **Les orientations vues par le cadre CALMS.** CALMS (Culture,
 Automation, Lean, Measurement, Sharing) sert ici de grille de contrôle :
-chaque orientation doit couvrir les cinq dimensions d'une démarche
-DevOps, et pas seulement l'outillage
+ensemble, les orientations doivent couvrir les cinq dimensions d'une
+démarche DevOps, et pas seulement l'outillage
 ([Atlassian, cadre CALMS](https://www.atlassian.com/fr/devops/frameworks/calms-framework)).
 
-| Pilier | Ce qu'il veut dire chez GlossaPro | Actions de la proposition | Besoins |
+| Pilier | Ce qu'il veut dire chez GlossaPro | Actions de la proposition | Besoins (B) et problématiques (P) |
 |---|---|---|---|
 | Culture | Responsabilité partagée de la production ; fin des silos Dev et Ops | Équipes produit avec Dev et Ops ensemble ; post-mortems sans recherche de coupable (section 3) | B11, P5 |
 | Automation | Ce qui est répétitif est fait par le pipeline | GitLab CI, tests et contrôles de sécurité automatiques, Ansible pour la configuration | B1, B2, B3, B6 |
@@ -125,21 +125,22 @@ quadrantChart
   QW5 Scripts Ops dans Git: [0.3, 0.55]
   QW6 Test de restore: [0.15, 0.64]
   Pipeline GitLab CI complet: [0.8, 0.9]
-  Monitoring centralisé: [0.65, 0.8]
-  Backups automatisés: [0.6, 0.85]
-  Redondance et LB: [0.75, 0.66]
+  Monitoring centralisé: [0.8, 0.78]
+  Backups automatisés: [0.67, 0.72]
+  Redondance et LB: [0.8, 0.62]
   Redis vers Valkey: [0.35, 0.3]
 ```
 
 Les positions sont une estimation qualitative, à revoir avec les
-équipes (LB : load balancer). Aucune action du rapport ne tombe dans
-*Kill* : toutes répondent à un besoin priorisé.
+équipes (LB : load balancer). Le diagramme montre les principales
+actions ; aucune ne tombe dans *Kill*, car toutes viennent de l'analyse
+des besoins et des solutions du rapport.
 
 | N° | Quick win | Impact | Effort | Problèmes et besoins |
 |---|---|---|---|---|
-| QW1 | Remplacer les cinq approbations par **une revue par un pair et un pipeline vert obligatoire** | Élevé : jusqu'à 24 h d'attente en moins | Faible : décision de la direction et réglage de GitLab | P1, B7 |
+| QW1 | Remplacer les cinq approbations par **une revue par un pair et un pipeline vert obligatoire** | Élevé : cible les 24 h d'attente ajoutées en moyenne par les approbations | Faible : décision de la direction et réglage de GitLab | P1, B7 |
 | QW2 | Remplacer les messages manuels S07 et S10 par des **notifications automatiques** : en fin de build, l'outil de CI prévient l'équipe suivante ; le changement de statut du ticket Jira la prévient aussi | Élevé : deux transmissions manuelles en moins (4 h de retard au dernier deployment majeur) | Faible : réglage d'outils déjà en place | P1, B1 |
-| QW3 | Activer à chaque commit la **détection de secrets** (gitleaks, plus celle de GitLab) et l'**analyse statique** de base de GitLab | Élevé : failles et secrets vus avant la production | Faible : modèles fournis par GitLab, gratuits | P2, B3 |
+| QW3 | Activer à chaque commit la **détection de secrets** (gitleaks, plus celle de GitLab) et l'**analyse statique** de base de GitLab | Élevé : failles et secrets vus avant la production | Faible : modèles fournis par GitLab, gratuits ; un runner à installer | P2, B3 |
 | QW4 | **Sortir les secrets** des scripts et des configurations, les ranger dans le coffre de l'outil qui les utilise (variables protégées de GitLab, identifiants de Jenkins tant qu'il reste en place), puis changer ceux qui ont été exposés | Élevé : risque de fuite réduit | Faible à moyen : inventaire, puis renouvellement | P2, B3 |
 | QW5 | Ranger les **scripts des Ops dans un dépôt Git** | Moyen : historique, partage, relecture | Faible | P5, B6 |
 | QW6 | Faire un **premier exercice de restore** de la base PostgreSQL sur un serveur de test, et le chronométrer | Élevé : prouve qu'on sait restaurer et mesure le délai réel | Faible : une demi-journée de l'équipe Ops (estimation) | P4, B4 |
@@ -151,11 +152,20 @@ Précisions de mise en œuvre :
   d'approbations. La revue unique s'obtient donc avec deux réglages
   gratuits : une branche principale protégée, où seuls les Maintainers
   fusionnent, et l'option « Pipelines must succeed », qui refuse la
-  fusion tant que le pipeline n'est pas vert. L'édition utilisée par
-  GlossaPro est à confirmer. Ce choix suit DORA : la revue par un pair
-  et les contrôles automatiques remplacent avantageusement les
-  approbations extérieures à l'équipe
+  fusion tant que le pipeline n'est pas vert. Cette option accepte aussi
+  un outil de CI externe : elle fonctionne avec Jenkins en attendant
+  GitLab CI. L'édition utilisée par GlossaPro est à confirmer.
+- **QW1, limites.** L'édition gratuite n'empêche pas un Maintainer de
+  fusionner son propre travail : la relecture par une autre personne est
+  une règle d'équipe. Les integration tests manuels (S09) restent en
+  place tant qu'ils ne sont pas automatisés. Ce choix suit DORA, qui
+  recommande la revue par un pair et des contrôles automatiques plutôt
+  que des approbations extérieures à l'équipe
   ([DORA, Streamlining change approval](https://dora.dev/capabilities/streamlining-change-approval/)).
+- **QW3.** L'analyse statique de GitLab s'exécute dans GitLab CI, sur un
+  runner Linux (exécuteur Docker ou Kubernetes), même si Jenkins
+  continue de faire les builds
+  ([GitLab, SAST](https://docs.gitlab.com/user/application_security/sast/)).
 - **QW4 avant QW5.** Les scripts sont analysés par gitleaks **avant**
   leur premier commit : un secret entré dans l'historique de Git y
   reste, même supprimé ensuite.
@@ -172,10 +182,10 @@ ressources.
 
 | Priorité | Action | Outils retenus |
 |---|---|---|
-| 1 | Corriger les 5 failles urgentes | — |
-| 1 | Backups automatisés, copie chiffrée hors site, test de restore régulier | pgBackRest |
+| 1 | Corriger les 5 failles urgentes, dès le jalon J0 | — |
+| 1 | Backups automatisés, copie chiffrée hors site, test de restore régulier | pgBackRest (PostgreSQL), mongodump (MongoDB) |
 | 1 | Monitoring et alertes centralisés | Prometheus, Grafana, Loki |
-| 2 | Pipeline automatisé du commit à l'integration environment, avec tests et contrôles de sécurité | GitLab CI, SonarQube, Trivy, gitleaks |
+| 2 | Pipeline automatisé du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | GitLab CI, SonarQube, Trivy, gitleaks |
 | 2 | Configuration des serveurs décrite dans Git | Ansible |
 | 2 | Chemin court et contrôlé pour les hotfixes | GitLab CI |
 | 3 | Registries de GitLab à la place d'Artifactory ; arrêt de Jenkins | GitLab |
@@ -190,19 +200,23 @@ Les outils ont été comparés dans le rapport d'analyse (section 4), avec
 une grille pondérée et des critères éliminatoires. En résumé :
 
 - **GitLab CI** porte le pipeline : GitLab est déjà le dépôt de code, et
-  un seul outil remplace la paire Jenkins et Artifactory.
+  ses registries remplacent aussi Artifactory : deux outils de moins.
 - **Les contrôles de sécurité** sont automatiques à chaque merge
   request : gitleaks (secrets), SonarQube (analyse statique), Trivy
-  (dépendances et images, épinglé par digest).
+  (dépendances et images). L'image de Trivy est épinglée par digest,
+  pour toujours exécuter la version vérifiée.
 - **Ansible**, déjà présent, décrit la configuration des serveurs dans
   Git ; OpenTofu viendra ensuite pour créer l'infrastructure par API.
-- Toutes ces briques sont open source et maintenues : pas de coût de
-  licence, mais un temps de prise en main, prévu dans le plan de
-  formation.
+- **Licences.** Les outils ajoutés sont open source et maintenus. Pour
+  GitLab, cela dépend de l'édition : la Community Edition est open
+  source (MIT), l'Enterprise Edition contient des parties
+  propriétaires. Les fonctions retenues ici existent dans l'offre
+  gratuite. Le coût principal est le temps de prise en main, prévu dans
+  le plan de formation.
 
-Le dépôt de démonstration associé à cette proposition montre un premier
-pipeline sur GitHub Actions, avec les mêmes contrôles ; son README
-explique comment le transposer dans GitLab CI.
+Un pipeline de démonstration sur GitHub Actions, avec les mêmes
+contrôles, accompagnera cette proposition ; son README expliquera
+comment le transposer dans GitLab CI.
 
 ### 4.4 Approche itérative : jalons et cycles de feedback
 
@@ -211,11 +225,18 @@ vérifiable : on ne passe au suivant que lorsqu'il est atteint.
 
 | Jalon | Contenu | Critère de sortie |
 |---|---|---|
-| J0 · Quick wins | QW1 à QW6 ; première mesure des métriques DORA | Les 6 quick wins sont en place ; les valeurs de départ sont connues |
-| J1 · Protéger | Actions de priorité 1 | Aucun secret détecté dans les dépôts ; backup quotidien et restore testé ; alertes centralisées |
-| J2 · Accélérer | Actions de priorité 2, d'abord sur une application pilote, puis sur les autres | Deployment en intégration sans intervention manuelle ; tests et contrôles de sécurité bloquants |
+| J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les valeurs de départ sont connues |
+| J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; alertes centralisées |
+| J2 · Accélérer | Actions de priorité 2, d'abord sur une application pilote, puis sur les autres | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
 | J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés |
 | J4 · Transformer | Actions de priorité 4 | Infrastructure décrite en code ; secrets dans un coffre centralisé |
+
+**Backups et RPO.** Le RPO (Recovery Point Objective) est la quantité de
+données qu'on accepte de perdre. Un backup quotidien seul peut perdre
+jusqu'à 24 h de données. pgBackRest permet de restaurer PostgreSQL à un
+instant précis. Pour MongoDB, mongodump ne garde qu'une copie à un
+instant donné : sa fréquence dépend donc du RPO choisi (rapport,
+section 4.4).
 
 **Cycles de feedback.**
 
@@ -234,8 +255,9 @@ la transition.
 - **Jenkins et GitLab CI.** Les pipelines passent dans GitLab CI une
   application à la fois. Jenkins continue de construire les autres et
   s'arrête quand la dernière a migré.
-- **Artifactory.** Il reste en lecture seule pendant la transition, pour
-  les versions déjà publiées, puis il est arrêté.
+- **Artifactory.** Jenkins continue d'y publier les applications qui
+  n'ont pas encore migré. Après la dernière migration, il passe en
+  lecture seule, pour les versions déjà publiées, puis il est arrêté.
 - **Jira** est gardé pour les tickets ; il est relié à GitLab pour
   suivre un changement du ticket jusqu'à la production.
 - **Ansible** reprend les scripts existants des Ops, à partir du dépôt
