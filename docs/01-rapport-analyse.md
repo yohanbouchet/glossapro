@@ -1371,8 +1371,8 @@ transformer enfin.
 | 3 | Regrouper les outils : registries de GitLab à la place d'Artifactory, arrêt de Jenkins | B10 | GitLab |
 | 3 | Auditer l'accessibilité et la contrôler à chaque livraison | B12 | Audit RGAA, axe-core |
 | 3 | Doubler les composants critiques et répartir la charge | B8 | Ansible, load balancer |
-| 3 | Former les équipes (tests automatisés, IaC, cloud) | B11 | — |
 | 4 | Piloter l'infrastructure par API, coffre de secrets, réduction de l'empreinte écologique, inventaire cryptographique | B6, B3, B13, B14 | OpenTofu, OpenBao, mesures RGESN |
+| 1 à 4 | Former les équipes à chaque étape (tests automatisés, IaC, cloud) | B11 | — |
 
 Chaque action sera suivie avec les indicateurs de la section 3.3 : les
 5 métriques DORA et les objectifs du rapport annuel.

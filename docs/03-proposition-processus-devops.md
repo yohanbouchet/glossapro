@@ -41,8 +41,10 @@ contrôles arrivent en fin de chaîne.
    production, avec tests et contrôles de sécurité, et une revue
    proportionnée au risque à la place des cinq approbations.
 3. **Transformer enfin** : regrouper les outils, doubler les composants
-   critiques, former les équipes, puis piloter l'infrastructure par API
-   et préparer le cloud.
+   critiques, puis piloter l'infrastructure par API et préparer le cloud.
+
+La formation accompagne chaque étape, au moment où la compétence sert
+(section 3.4).
 
 **Justification.** Cet ordre suit la situation de GlossaPro : une
 entreprise en croissance, dont les équipes ont des compétences DevOps
@@ -88,6 +90,178 @@ l'accompagnement (section 3).
 chaque profil ; modalités de collaboration (rituels, outils de
 communication, processus de décision) ; plan d'accompagnement au
 changement et de formation des équipes. -->
+
+### 3.1 Structure proposée
+
+La structure s'inspire de Team Topologies, une méthode qui distingue les
+équipes selon leur mission
+([Team Topologies, key concepts](https://teamtopologies.com/key-concepts)).
+Elle est allégée pour les 19 personnes des équipes techniques : aucun
+poste n'est supprimé, ce sont les missions qui évoluent.
+
+```mermaid
+flowchart TD
+  CTO["Maryam Karim, CTO<br/>Valide orientations et priorités"]
+  RI["Diego, responsable infrastructure<br/>Pilote la transformation"]
+  GL["Équipe produit GlossaLearn<br/>9 Dev et UX + 1 référent Ops"]
+  GF["Équipe produit GlossaFlow<br/>5 Dev et UX + 1 référent Ops"]
+  PF["Équipe plateforme · 3 personnes<br/>Integration Team + Mathieu"]
+  CTO --> RI
+  RI --> GL
+  RI --> GF
+  RI --> PF
+  PF -. "pipeline et outils en libre-service" .-> GL
+  PF -. "pipeline et outils en libre-service" .-> GF
+```
+
+| Équipe | Aujourd'hui | Demain | Mission |
+|---|---|---|---|
+| GlossaLearn (équipe produit) | 9 Dev et UX | Les mêmes, plus 1 référent Ops | Développer, livrer et suivre son produit en production |
+| GlossaFlow (équipe produit) | 5 Dev et UX | Les mêmes, plus 1 référent Ops | Développer, livrer et suivre son produit en production |
+| Équipe plateforme | Integration Team (2) et Mathieu | 3 personnes | Fournir le pipeline, les backups, le monitoring et la configuration des serveurs en libre-service |
+
+Les deux référents Ops sont les deux autres membres de la Production
+Team. Ils rejoignent les équipes produit au quotidien et gardent un lien
+fort avec l'équipe plateforme.
+
+**Pourquoi pas une « équipe DevOps » à part ?** Elle ajouterait un
+troisième silo entre Dev et Ops, et donc un passage de relais de plus.
+DevOps Topologies classe ce modèle parmi les organisations à éviter
+(« DevOps Team Silo »,
+[DevOps Topologies](https://web.devopstopologies.com/)).
+
+**Règle des deux personnes.** Chaque tâche critique est maîtrisée par au
+moins deux personnes : release en production, restore, gestion des
+secrets, maintenance du pipeline. Aujourd'hui, GlossaPro dépend d'un seul
+expert Ops (Mathieu) et d'un seul expert Dev (Ahmed). Les deux référents
+Ops se remplacent donc l'un l'autre, et chaque procédure critique est
+écrite, puis testée par une personne qui ne l'a pas rédigée.
+
+**Une mise en place progressive.** Les releases ne s'arrêtent pas pendant
+le changement :
+
+- en J0, les référents Ops, le référent sécurité et les suppléants sont
+  nommés ;
+- jusqu'à J2, l'Integration Team et la Production Team continuent les
+  deployments, les integration tests et les releases comme aujourd'hui,
+  en binôme avec les équipes produit ;
+- en J2, dès que le pipeline d'une application est validé, son équipe
+  produit prend la main sur ses releases.
+
+**Point de vigilance.** En J1 et J2, l'équipe plateforme met en place les
+nouveaux outils tout en gardant une partie des tâches manuelles. Sa
+charge est donc relue à chaque revue mensuelle ; si elle est trop forte,
+on décale une action plutôt que d'en mener trop à la fois.
+
+### 3.2 Rôles et responsabilités
+
+| Profil | Ce qui change | Responsabilités |
+|---|---|---|
+| CTO (Maryam Karim) | Suit la transformation par jalons | Valide les priorités, le budget, le RTO et le RPO |
+| Responsable infrastructure (Diego) | Pilote la transformation | Arbitre entre les équipes, valide le passage d'un jalon à l'autre |
+| Product Owner (rôle cité, absent de l'organigramme) | Un par produit, à nommer | Fixe les priorités du produit, y compris fiabilité, sécurité et accessibilité |
+| Développeurs backend et frontend | Ne s'arrêtent plus au code | Écrivent les tests automatisés, relisent les merge requests, suivent leur application après la release |
+| UX designers | Associés dès la conception et jusqu'aux tests | Intègrent l'accessibilité dans les maquettes et dans les critères d'acceptation |
+| Référents Ops (2) | Travaillent dans les équipes produit | Préparent la production avec les Dev : monitoring, alertes, backups, procédures |
+| Équipe plateforme (3) | Ne déploie plus à la main pour les autres | Maintient le pipeline et les outils, aide les équipes à les utiliser |
+| Ahmed et Mathieu | Appui aux autres équipes | Forment en binôme, l'un côté Dev, l'autre côté Ops |
+
+Deux manques relevés par le rapport (section 2.2) reçoivent une réponse :
+
+- **Les services Python.** Chaque équipe produit devient responsable du
+  sien : GSF-BACK-002 pour GlossaFlow, GSL-BACK-002 pour GlossaLearn. La
+  direction devra choisir entre former un développeur et recruter.
+- **La sécurité.** Un référent et son suppléant sont nommés dans
+  l'équipe plateforme. Ils suivent les alertes des scans ; chaque équipe
+  produit corrige les failles de son application.
+
+### 3.3 Modalités de collaboration
+
+**Quatre rituels légers**, ajoutés aux habitudes actuelles des équipes :
+
+| Rituel | Quand | Participants | Résultat |
+|---|---|---|---|
+| Revue des métriques | Chaque mois | Diego, Product Owners, un membre de chaque équipe | Métriques DORA et SLO relus, une à trois actions décidées |
+| Rétrospective de jalon | À la fin de chaque jalon | Toutes les équipes | Ce qu'on garde, ce qu'on change |
+| Post-mortem sans recherche de coupable | Après chaque incident majeur | Les personnes concernées, Dev et Ops | Causes, actions correctives et responsables, par écrit |
+| On-call partagé | Rotation à définir | Ops et développeurs expérimentés | Une personne joignable et un suppléant |
+
+- **Post-mortem.** Il cherche les causes d'un incident sans accuser une
+  personne ou une équipe
+  ([Google, SRE Book](https://sre.google/sre-book/postmortem-culture/)).
+- **On-call.** Pour une rotation 24 h/24 et 7 j/7 avec un suppléant, Google
+  estime qu'il faut au moins huit personnes
+  ([SRE Book](https://sre.google/sre-book/being-on-call/)). GlossaPro a
+  cinq Ops : il faudrait au moins trois développeurs en plus. La
+  proposition est donc de commencer aux heures ouvrées, puis d'élargir si
+  le besoin des clients le justifie. En dehors de ces heures, il s'agit
+  d'une astreinte au sens du Code du travail : compensation obligatoire,
+  salariés prévenus à l'avance (15 jours si aucun accord ne fixe le
+  délai) et repos à respecter
+  ([Service Public](https://www.service-public.gouv.fr/particuliers/vosdroits/F20873)).
+  Sa mise en place est à préparer avec les ressources humaines.
+
+**Outils de communication.**
+
+- Jira pour les priorités et les tickets.
+- GitLab pour le code, les revues, la configuration et la documentation
+  technique.
+- Un canal commun à Dev et Ops par produit, dans la messagerie de
+  l'entreprise (outil à confirmer), pour les notifications du pipeline et
+  les alertes.
+
+**Qui décide ?** Une décision est prise au plus près du travail, et
+remonte seulement si son risque l'exige.
+
+| Décision | Qui décide | Condition |
+|---|---|---|
+| Fusionner un changement courant | Un pair de l'équipe produit, avec le rôle Maintainer | Pipeline vert |
+| Fusionner un changement à risque (base de données, droits d'accès, infrastructure) | Le même pair, plus un référent Ops | Pipeline vert et retour arrière préparé |
+| Lancer une release en production | L'équipe produit | Pipeline vert et tests en intégration réussis |
+| Livrer un hotfix | L'équipe produit et son référent Ops | Mêmes contrôles automatiques ; post-mortem si l'incident est majeur |
+| Changer un outil commun | L'équipe plateforme, avec l'accord de Diego | Grille de la section 5.1 |
+| Changer une priorité, un budget ou un objectif | Maryam Karim | Proposition de Diego |
+
+### 3.4 Accompagnement au changement et formation
+
+L'accompagnement suit le modèle ADKAR, qui décrit les cinq étapes par
+lesquelles une personne adopte un changement
+([Prosci, ADKAR](https://www.prosci.com/methodology/adkar)). Il répond à
+deux craintes possibles, à vérifier avec les équipes : pour les Ops,
+perdre le contrôle de la production ; pour les Dev, recevoir des tâches
+d'exploitation qu'ils ne maîtrisent pas.
+
+| Étape | Objectif | Actions chez GlossaPro |
+|---|---|---|
+| Awareness | Comprendre pourquoi changer | Présenter à tous les chiffres du rapport et l'objectif : moins d'attente et d'incidents, pas moins de postes |
+| Desire | Avoir envie de participer | Faire choisir aux équipes l'ordre des quick wins ; montrer les premiers gains |
+| Knowledge | Savoir comment faire | Plan de formation ci-dessous |
+| Ability | Réussir en pratique | Binômes Dev et Ops sur l'application pilote ; droit à l'erreur hors production |
+| Reinforcement | Faire durer | Revue mensuelle, réussites partagées, procédures tenues à jour |
+
+Pour les Ops, le contrôle ne disparaît pas : il passe dans des règles
+écrites dans le pipeline, qu'ils définissent. Pour les Dev, les tâches
+d'exploitation arrivent progressivement, avec un référent Ops dans
+l'équipe.
+
+**Plan de formation.**
+
+| Thème | Public | Format | Jalon |
+|---|---|---|---|
+| Git, merge requests et revue de code | Ops, débutants | Atelier, puis pratique en binôme | J0 |
+| Gestion des secrets et failles courantes | Tous | Atelier court | J0 |
+| Backup et restore | Équipe plateforme, référents Ops | Exercice de restore chronométré | J0 et J1 |
+| Monitoring, alertes et SLO | Ops, développeurs backend | Atelier sur les dashboards de GlossaPro | J1 |
+| Tests automatisés et GitLab CI | Développeurs, Integration Team | Pratique sur l'application pilote | J2 |
+| Ansible | Équipe plateforme, référents Ops | Pratique sur les scripts existants | J2 |
+| Accessibilité numérique | Développeurs frontend, UX designers | Formation, puis audit commenté | J3 |
+| OpenTofu et bases du cloud | Équipe plateforme, référents Ops | Formation, puis environnement de test | J4 |
+
+La pratique passe avant la théorie : chaque formation s'appuie sur un
+cas réel de GlossaPro et arrive au moment où la compétence sert. Les
+supports sont accessibles aux personnes en situation de handicap (titres
+structurés, sous-titres des vidéos, textes alternatifs). Les durées et le
+budget seront estimés dans le document technique.
 
 ## 4. Stratégie d'automatisation et d'amélioration des processus
 
@@ -150,7 +324,7 @@ Précisions de mise en œuvre :
 - **QW1.** Dans l'édition gratuite de GitLab, une approbation n'est pas
   bloquante : il faut l'édition Premium pour imposer un nombre
   d'approbations. La revue unique s'obtient donc avec deux réglages
-  gratuits : une branche principale protégée, où seuls les Maintainers
+  gratuits : une main branch protégée, où seuls les Maintainers
   fusionnent, et l'option « Pipelines must succeed », qui refuse la
   fusion tant que le pipeline n'est pas vert. Cette option accepte aussi
   un outil de CI externe : elle fonctionne avec Jenkins en attendant
@@ -177,7 +351,7 @@ Précisions de mise en œuvre :
 
 Les actions plus lourdes (*Challenge*) sont des projets planifiés. Elles
 reprennent les priorités du rapport (section 5) ; le document technique
-en donne l'architecture, le calendrier, les responsables et les
+en donnera l'architecture, le calendrier, les responsables et les
 ressources.
 
 | Priorité | Action | Outils retenus |
@@ -191,8 +365,8 @@ ressources.
 | 3 | Registries de GitLab à la place d'Artifactory ; arrêt de Jenkins | GitLab |
 | 3 | Audit d'accessibilité, puis contrôle à chaque livraison | Audit RGAA, axe-core |
 | 3 | Composants critiques doublés et charge répartie ; backup continu de MongoDB | Ansible, load balancer, Percona Backup for MongoDB |
-| 3 | Formation des équipes | Section 3 |
 | 4 | Infrastructure pilotée par API, coffre de secrets, mesures d'écoconception, inventaire cryptographique | OpenTofu, OpenBao, RGESN |
+| 1 à 4 | Formation des équipes, répartie sur tous les jalons | Plan de la section 3.4 |
 
 ### 4.3 Solutions pour le pipeline et l'automatisation
 
@@ -225,7 +399,7 @@ vérifiable : on ne passe au suivant que lorsqu'il est atteint.
 
 | Jalon | Contenu | Critère de sortie |
 |---|---|---|
-| J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les valeurs de départ sont connues |
+| J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; référents Ops, référent sécurité et suppléants nommés ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les référents sont nommés ; les valeurs de départ sont connues |
 | J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; une copie hors ligne gardée sur un autre site ; alertes centralisées |
 | J2 · Accélérer | Actions de priorité 2, d'abord sur une application pilote, puis sur les autres | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
 | J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés ; MongoDB restauré à un instant précis lors d'un test |
@@ -292,6 +466,82 @@ la transition.
 nouvelles solutions DevOps ; métriques de suivi de la performance des
 processus ; bonnes pratiques en sécurité, accessibilité numérique et impact
 écologique ; processus de revue et d'amélioration continue. -->
+
+### 5.1 Critères d'évaluation et d'acceptation
+
+Une seule grille sert pendant toute la transformation, pour que les choix
+restent comparables :
+
+| Question | Critère utilisé | Référence |
+|---|---|---|
+| Quel outil choisir ? | Matrice pondérée sur 60 points : réponse au besoin, intégration avec l'existant, prise en main, coût et licence, sécurité et maintenance. La confidentialité du code et des données est éliminatoire. | Rapport, section 4.1 |
+| Le jalon est-il terminé ? | Critères de sortie, tous atteints et vérifiés | Section 4.4 |
+| La transformation fonctionne-t-elle ? | Métriques DORA, SLO et objectifs du rapport annuel | Section 5.2 |
+
+Une nouvelle solution est **acceptée** pour toutes les équipes lorsque :
+
+- elle a fonctionné sur l'application pilote ;
+- elle est surveillée, et une alerte signale sa panne ;
+- au moins deux personnes savent l'utiliser et la dépanner ;
+- sa procédure est écrite et a été suivie par une autre personne que son
+  auteur ;
+- un retour à l'ancienne solution reste possible jusqu'à cette
+  validation.
+
+### 5.2 Métriques de suivi
+
+Les valeurs et leurs sources sont détaillées dans le rapport
+(section 3.3). Les cibles marquées d'un astérisque sont des propositions
+à valider par la direction.
+
+| Métrique | Aujourd'hui | Cible | Qui la suit |
+|---|---|---|---|
+| Deployment frequency (DORA) | Non documentée | Au moins une fois par semaine * | Équipes produit |
+| Change lead time (DORA) | Environ 34 h 30 en moyenne, à partir de la préparation de la release | Moins d'un jour * | Équipes produit |
+| Change fail rate (DORA) | Non mesurée | Valeur de départ à établir, puis à réduire | Équipes produit |
+| Failed deployment recovery time (DORA) | Non mesurée séparément | 1 h | Équipes produit et plateforme |
+| Deployment rework rate (DORA) | Non mesurée | Valeur de départ à établir | Équipes produit |
+| Délai d'approbation d'un deployment | 24 h en moyenne | À fixer avec la direction en J0 | Diego |
+| Durée d'un deployment | 8 h | 2 h | Équipe plateforme |
+| Tests automatisés | 40 % | 80 % | Équipes produit |
+| Détection d'un incident | 1 h | Quelques minutes, par une alerte automatique * | Équipe plateforme |
+| Résolution d'un incident | 4 h en moyenne | 1 h | Ops et équipes produit |
+| Perte de données maximale (RPO) | 3 % des transactions des dernières 24 h perdues lors d'un incident | Environ 1 minute pour PostgreSQL * ; à fixer pour MongoDB | Équipe plateforme |
+| Disponibilité de GlossaLearn (SLO) | 85 % pendant une campagne | 99,5 % sur 30 jours | Équipe GlossaLearn |
+| Temps de réponse de GlossaLearn (SLO) | 30 s pendant un pic | 5 s au plus | Équipe GlossaLearn |
+| Traitement d'un document par GlossaFlow (SLO) | 15 min | 5 min au plus | Équipe GlossaFlow |
+
+Deux règles évitent les mauvais usages :
+
+- la vitesse et la stabilité se lisent **ensemble** : livrer plus souvent
+  n'est un progrès que si les incidents n'augmentent pas ;
+- les métriques servent à améliorer le système, **jamais à noter une
+  personne** ou à classer les équipes.
+
+### 5.3 Bonnes pratiques
+
+| Domaine | Pratiques retenues | Vérification |
+|---|---|---|
+| Sécurité | Contrôles à chaque changement (gitleaks, SonarQube, Trivy) ; secrets hors du code ; droits limités au nécessaire ; backups selon la règle 3-2-1 | Pipeline bloqué si une faille critique ou un secret est trouvé ; restore testé |
+| Accessibilité numérique | Audit RGAA des deux applications ; accessibilité dans les critères d'acceptation ; déclaration d'accessibilité et moyen de signaler un problème ; outils internes et documents accessibles aussi | axe-core à chaque livraison ; audit manuel et tests avec un lecteur d'écran, car un outil automatique ne trouve pas tous les défauts |
+| Impact écologique | Mesurer d'abord ; serveurs dimensionnés au plus juste ; environnements de test arrêtés hors des heures de travail ; cache de la CI ; artifacts anciens supprimés | Consommation des serveurs et durée des pipelines suivies dans Grafana |
+
+Le détail et les références (RGAA, RGESN, RGPD, ANSSI) sont dans le
+rapport, sections 2.4 et 3.4.
+
+### 5.4 Revue et amélioration continue
+
+| Fréquence | Revue | Question posée |
+|---|---|---|
+| Chaque mois | Métriques DORA et SLO | Livre-t-on plus vite sans perdre en stabilité ? |
+| À chaque incident majeur | Post-mortem | Qu'est-ce qui a permis l'incident, et que change-t-on ? |
+| À la fin de chaque jalon | Rétrospective et critères de sortie | Peut-on passer au jalon suivant ? |
+| Chaque trimestre | Restore depuis la copie hors ligne ; versions et fins de support des outils | Sait-on encore restaurer ? Un outil est-il à remplacer ? |
+| Chaque année | Grille des outils, objectifs, obligations légales | Les choix sont-ils encore adaptés à l'entreprise ? |
+
+Chaque action décidée a un responsable et une date, et elle est suivie
+dans Jira. Une action non faite est rediscutée à la revue
+suivante : elle est gardée, modifiée ou abandonnée.
 
 ## 6. Conclusion
 
