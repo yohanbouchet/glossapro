@@ -186,8 +186,9 @@ fort avec l'équipe plateforme.
 organisationnel. Il porte la feuille de route : préparer les jalons,
 construire le premier pipeline avec l'équipe plateforme, former et suivre
 les indicateurs. Il ne devient pas un passage obligé : les équipes
-appliquent elles-mêmes les changements, et l'équipe plateforme reprend la
-feuille de route à la fin de J4.
+appliquent elles-mêmes les changements. Un suppléant, nommé dès J0 dans
+l'équipe plateforme, peut reprendre la feuille de route en cas d'absence
+ou de départ ; cette équipe la reprend entièrement à la fin de J4.
 
 **Pourquoi pas une « équipe DevOps » à part ?** Elle ajouterait un
 troisième silo entre Dev et Ops, et donc un passage de relais de plus.
@@ -476,7 +477,7 @@ flowchart TB
   DEV -- "1 · changement" --> GIT
   GIT -- "2 · installation automatique" --> STG
   STG -- "3 · release déclenchée<br/>par une personne" --> APP
-  U --> GW
+  U --> PROD
   GW --> APP
   APP --> DB
   APP -- "métriques et logs" --> MON

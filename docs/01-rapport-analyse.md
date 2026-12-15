@@ -601,8 +601,10 @@ flowchart TB
   %% s'affiche à gauche.
   USERS(["Utilisateurs"])
   subgraph PROD["Production · 10 VM"]
+    direction TB
     WFR["WFR-001 · couche web<br/>API gateway<br/>single point of failure"]
     subgraph GSL["GlossaLearn · apprentissage"]
+      direction TB
       GSLF["GSL-FRONT-001<br/>interface · Angular"]
       GSLB1["GSL-BACK-001<br/>service principal<br/>Java · Spring Boot"]
       GSLB2["GSL-BACK-002<br/>service des exercices<br/>Python · Flask"]
@@ -610,6 +612,7 @@ flowchart TB
       GSLR[("GSL-RED-001<br/>cache Redis")]
     end
     subgraph GSF["GlossaFlow · traduction"]
+      direction TB
       GSFF["GSF-FRONT-001<br/>interface · React"]
       GSFB1["GSF-BACK-001<br/>service principal · Node.js"]
       GSFB2["GSF-BACK-002<br/>moteur de traduction<br/>Python · TensorFlow"]
@@ -627,9 +630,9 @@ flowchart TB
     SUP["monitoring"]
     SAV["backup"]
   end
-  USERS --> WFR
-  WFR --> GSLF
-  WFR --> GSFF
+  USERS --> PROD
+  WFR --> GSF
+  WFR --> GSL
   GSFF -- "API REST" --> GSFB1
   GSFB1 -- "API interne" --> GSFB2
   GSFB1 --> GSFDB
@@ -642,8 +645,8 @@ flowchart TB
   GIT -- "pipelines" --> JEN
   JEN <-- "artifacts" --> ART
   ANS -- "configuration" --> ART
-  ART -. "deployment manuel S08" .-> INTEG
-  ART -. "release manuelle S11" .-> PROD
+  ART -.-> INTEG
+  ART -.-> PROD
   classDef default fill:#ffffff,stroke:#374151,color:#1f2937
   classDef spof fill:#fde2e1,stroke:#b42318,stroke-width:3px,color:#1f2937
   classDef absent fill:#f3f4f6,stroke:#6b7280,color:#1f2937,stroke-dasharray:4 4
@@ -816,18 +819,18 @@ flowchart TB
   subgraph STG["Intégration"]
     STGA["STG-*<br/>mêmes rôles Ansible<br/>un exemplaire par service"]
   end
-  subgraph TOOLS["Outils DevOps"]
+  subgraph TOOLS["Outils"]
     GIT["INT-GIT · GitLab<br/>code, CI, registries"]
     RUN["INT-RUN · runner<br/>build et tests"]
     SON["INT-SON · SonarQube"]
-    ANS["INT-ANS · runner protégé<br/>Ansible"]
+    ANS["INT-ANS · Ansible<br/>runner protégé<br/>deployment et release"]
     MON["INT-MON · métriques et logs<br/>Prometheus<br/>Grafana · Loki"]
     BAK["INT-BAK · dépôt de backups"]
   end
   OFF[("Copie chiffrée hors ligne<br/>autre site")]
-  USERS --> LB
-  LB --> GSFF
-  LB --> GSLF
+  USERS --> PROD
+  LB --> GSL
+  LB --> GSF
   GSFF --> GSFB1 --> GSFB2
   GSFB1 --> GSFDB
   GSFB2 --> GSFDB
@@ -837,9 +840,9 @@ flowchart TB
   GSLB2 --> GSLR
   GIT -- "jobs" --> RUN
   RUN --> SON
-  GIT -- "jobs et paquets" --> ANS
-  ANS -- "deployment automatique" --> STGA
-  ANS -- "release déclenchée<br/>par une personne" --> PROD
+  GIT -- "paquets" --> ANS
+  ANS --> STG
+  ANS --> PROD
   PROD --> MON
   GSFDB --> BAK
   GSLDB --> BAK

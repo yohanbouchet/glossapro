@@ -168,18 +168,18 @@ flowchart TB
   subgraph STG["Intégration"]
     STGA["STG-*<br/>mêmes rôles Ansible<br/>un exemplaire par service"]
   end
-  subgraph TOOLS["Outils DevOps"]
+  subgraph TOOLS["Outils"]
     GIT["INT-GIT · GitLab<br/>code, CI, registries"]
     RUN["INT-RUN · runner<br/>build et tests"]
     SON["INT-SON · SonarQube"]
-    ANS["INT-ANS · runner protégé<br/>Ansible"]
+    ANS["INT-ANS · Ansible<br/>runner protégé<br/>deployment et release"]
     MON["INT-MON · métriques et logs<br/>Prometheus<br/>Grafana · Loki"]
     BAK["INT-BAK · dépôt de backups"]
   end
   OFF[("Copie chiffrée hors ligne<br/>autre site")]
-  USERS --> LB
-  LB --> GSFF
-  LB --> GSLF
+  USERS --> PROD
+  LB --> GSL
+  LB --> GSF
   GSFF --> GSFB1 --> GSFB2
   GSFB1 --> GSFDB
   GSFB2 --> GSFDB
@@ -189,9 +189,9 @@ flowchart TB
   GSLB2 --> GSLR
   GIT -- "jobs" --> RUN
   RUN --> SON
-  GIT -- "jobs et paquets" --> ANS
-  ANS -- "deployment automatique" --> STGA
-  ANS -- "release déclenchée<br/>par une personne" --> PROD
+  GIT -- "paquets" --> ANS
+  ANS --> STG
+  ANS --> PROD
   PROD --> MON
   GSFDB --> BAK
   GSLDB --> BAK
@@ -215,9 +215,10 @@ signale un deuxième exemplaire à créer. Jenkins (INT-JEN) et Artifactory
 doublée. Chaque application garde ses services actuels, en deux
 exemplaires. GitLab porte le code, les pipelines et les paquets. Un
 premier runner construit et teste ; un second, protégé, est le seul à
-pouvoir modifier les serveurs avec Ansible. Les métriques et les logs
-vont vers le monitoring, les backups vers un serveur dédié, puis vers une
-copie hors ligne.
+pouvoir modifier les serveurs avec Ansible : deployment automatique en
+intégration, release en production déclenchée par une personne. Les
+métriques et les logs vont vers le monitoring, les backups vers un serveur
+dédié, puis vers une copie hors ligne.
 
 **Points de défaillance traités.**
 
@@ -303,7 +304,7 @@ sequenceDiagram
   Dev->>Git: push et merge request
   Git->>Run: pipeline de merge request
   Run-->>Git: tests, secrets, dépendances
-  Note over Dev,Git: Revue par un pair, pipeline vert, fusion
+  Note over Dev,Git: Revue, pipeline vert,<br/>puis fusion
   Git->>Run: pipeline de la main branch
   Run->>Son: analyse du code
   Son-->>Run: quality gate
@@ -311,7 +312,7 @@ sequenceDiagram
   Git->>Ans: deployment en intégration
   Ans->>Stg: installe le paquet
   Run->>Stg: integration tests et accessibilité
-  Note over Dev,Git: Un membre autorisé lance la release
+  Note over Dev,Git: Un membre autorisé<br/>lance la release
   Git->>Ans: release en production
   Ans->>Prd: installe le même paquet
   Ans->>Prd: smoke tests
@@ -523,10 +524,11 @@ et qui est **informé** (I). Il y a un seul A par ligne.
 | Tous | Valider le passage au jalon suivant | I | A | R | C | C | C |
 | Tous | Budget et achats | A | R | C | C | — | — |
 
-L'Expert DevOps, rattaché à Diego, pilote la transformation. Les équipes
-restent responsables de ce qu'elles garderont ensuite : le pipeline et les
-serveurs pour l'équipe plateforme, les applications pour les équipes
-produit.
+L'Expert DevOps, rattaché à Diego, pilote la transformation ; un
+suppléant, nommé en J0 dans l'équipe plateforme, peut prendre le relais.
+Les équipes restent responsables de ce qu'elles garderont ensuite : le
+pipeline et les serveurs pour l'équipe plateforme, les applications pour
+les équipes produit.
 
 Dans l'équipe plateforme, le référent sécurité suit les failles et les
 secrets. Chaque tâche critique a toujours deux personnes capables de la
@@ -673,11 +675,11 @@ sequenceDiagram
   participant Log as Loki
   Git->>Ans: job de release et token d'identité
   Ans->>Bao: présente le token d'identité
-  Bao->>Bao: vérifie le projet, la branch et la policy
+  Note over Bao: Vérifie le projet,<br/>la branch et la policy
   Bao-->>Ans: secrets de cette application, accès de courte durée
   Bao->>Log: accès enregistré, sans la valeur du secret
   Ans->>App: fichier de configuration lisible par l'application seule
-  App->>App: lit ses secrets au démarrage
+  Note over App: Lit ses secrets<br/>au démarrage
 ```
 
 - **Pas de premier mot de passe à cacher.** GitLab donne à chaque job un
