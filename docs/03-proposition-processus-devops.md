@@ -183,7 +183,7 @@ ressources.
 | Priorité | Action | Outils retenus |
 |---|---|---|
 | 1 | Corriger les 5 failles urgentes, dès le jalon J0 | — |
-| 1 | Backups automatisés (en continu pour PostgreSQL), copie chiffrée hors site, test de restore régulier | pgBackRest (PostgreSQL), mongodump (MongoDB) |
+| 1 | Backups automatisés (en continu pour PostgreSQL), règle 3-2-1 avec copie chiffrée hors ligne et hors site, test de restore régulier | pgBackRest (PostgreSQL), mongodump (MongoDB) |
 | 1 | Monitoring et alertes centralisés | Prometheus, Grafana, Loki |
 | 2 | Pipeline automatisé du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | GitLab CI, SonarQube, Trivy, gitleaks |
 | 2 | Configuration des serveurs décrite dans Git | Ansible |
@@ -226,7 +226,7 @@ vérifiable : on ne passe au suivant que lorsqu'il est atteint.
 | Jalon | Contenu | Critère de sortie |
 |---|---|---|
 | J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les valeurs de départ sont connues |
-| J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; alertes centralisées |
+| J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; une copie hors ligne gardée sur un autre site ; alertes centralisées |
 | J2 · Accélérer | Actions de priorité 2, d'abord sur une application pilote, puis sur les autres | Deployment en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
 | J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés ; MongoDB restauré à un instant précis lors d'un test |
 | J4 · Transformer | Actions de priorité 4 | Infrastructure décrite en code ; secrets dans un coffre centralisé |
@@ -247,6 +247,12 @@ section 4.4.
 Ces valeurs sont une proposition de RPO, à valider par la direction. Si
 l'archivage échoue, le journal s'accumule sur le disque du serveur : le
 monitoring doit donc alerter sur chaque échec.
+
+**Règle 3-2-1.** Les backups suivent la règle conseillée par la
+[CNIL](https://www.cnil.fr/fr/securite-sauvegarder-et-prevoir-la-continuite-dactivite) :
+3 copies des données, sur 2 supports différents, dont 1 hors ligne. La
+copie hors ligne, débranchée du réseau, reste hors d'atteinte d'un
+ransomware ; elle est chiffrée et gardée sur un autre site.
 
 **Cycles de feedback.**
 
@@ -275,6 +281,10 @@ la transition.
 - **Monitoring.** Si GlossaPro utilise déjà Zabbix pour les serveurs, il
   peut être gardé ; Prometheus prend en charge les applications et les
   SLO.
+- **Bases de données.** PostgreSQL et MongoDB sont gardées. Tout
+  regrouper sur PostgreSQL est une évolution à étudier plus tard : une
+  seule base à maintenir, mais du code de GlossaLearn à modifier et des
+  données à migrer (rapport, section 4.8).
 
 ## 5. Critères d'évaluation et bonnes pratiques
 

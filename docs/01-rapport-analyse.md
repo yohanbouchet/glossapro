@@ -1199,6 +1199,21 @@ encore la perte, mais elle ne remplace pas un backup : une suppression
 par erreur y est aussitôt recopiée. Elle est étudiée avec la redondance
 (besoin B8).
 
+**Où garder les copies : la règle 3-2-1.** La CNIL conseille de disposer
+de 3 copies des données, sur 2 supports différents, dont 1 hors ligne,
+et de garder au moins un backup sur un site géographiquement distinct.
+Application proposée pour les deux bases :
+
+| Copie | Emplacement | Protège contre |
+|---|---|---|
+| 1. Données en production | Serveur de la base | — |
+| 2. Backup | Autre serveur physique que celui de la base | Panne du serveur, suppression par erreur |
+| 3. Copie chiffrée hors ligne | Support amovible, débranché après la copie et gardé sur un autre site | Ransomware, incendie ou vol sur le site principal |
+
+La copie hors ligne est forcément plus ancienne que le backup continu :
+elle sert de dernier recours. Sa fréquence est à fixer avec la
+direction. Un test de restore doit aussi partir de cette copie.
+
 ### 4.5 Monitoring et alerting (besoin B5)
 
 L'outil de monitoring actuel n'est pas nommé dans les documents
@@ -1287,6 +1302,7 @@ reste à confirmer).
 | Contrôle d'accessibilité (B12) | axe-core (MPL-2.0) ; pa11y (LGPL-3.0) | axe-core, moteur utilisé aussi par l'administration britannique pour ses contrôles ; pa11y peut l'appeler, et reste une alternative. |
 | Cache de GlossaLearn | Redis 8 (RSALv2, SSPLv1 ou AGPLv3) ; Valkey (BSD-3) | Valkey, fork de Redis sous licence permissive, version 9.2 supportée jusqu'au 19/11/2031 ; compatibilité avec l'usage actuel à tester. |
 | Base de GlossaLearn | MongoDB (SSPL) ; FerretDB (Apache-2.0) | MongoDB conservé : la licence SSPL vise surtout la fourniture de MongoDB comme service à des tiers, ce que GlossaPro ne fait pas (à faire valider) ; FerretDB reste une piste si la licence devenait un frein. |
+| Deux bases de données différentes | Garder PostgreSQL et MongoDB ; tout regrouper sur PostgreSQL | Les deux sont gardées : regrouper demanderait de modifier le code de GlossaLearn (hors périmètre) et de migrer ses données. Évolution à étudier : une seule base à maintenir et à sauvegarder, PostgreSQL sachant aussi stocker des documents (type `jsonb`). Les documents fournis n'expliquent pas le choix de deux bases. |
 
 ### Sources de la section 4
 
@@ -1305,9 +1321,11 @@ pipeline](https://docs.gitlab.com/user/application_security/secret_detection/pip
 Trivy](https://www.aquasec.com/blog/trivy-supply-chain-attack-what-you-need-to-know) ;
 [Percona Backup for MongoDB, versions prises en charge](https://docs.percona.com/percona-backup-mongodb/details/versions.html)
 et [point-in-time recovery](https://docs.percona.com/percona-backup-mongodb/features/point-in-time-recovery.html) ;
-PostgreSQL, [continuous archiving](https://www.postgresql.org/docs/current/continuous-archiving.html)
-et [paramètres du WAL](https://www.postgresql.org/docs/current/runtime-config-wal.html) ;
-[pgBackRest, guide utilisateur](https://pgbackrest.org/user-guide.html)
+PostgreSQL, [continuous archiving](https://www.postgresql.org/docs/current/continuous-archiving.html),
+[paramètres du WAL](https://www.postgresql.org/docs/current/runtime-config-wal.html)
+et [types JSON](https://www.postgresql.org/docs/current/datatype-json.html) ;
+[pgBackRest, guide utilisateur](https://pgbackrest.org/user-guide.html) ;
+[CNIL, sauvegarder](https://www.cnil.fr/fr/securite-sauvegarder-et-prevoir-la-continuite-dactivite)
 (consultés le 15/12/2026) ;
 [CNCF, projets](https://www.cncf.io/projects/) ; ANSSI, guide start-up
 (fiche 6) et fiches « Back to basics » DevSecOps et IT backup.
@@ -1345,7 +1363,7 @@ transformer enfin.
 | Priorité | Action | Besoins | Outils retenus (section 4) |
 |---|---|---|---|
 | 1 | Corriger les 5 failles urgentes ; sortir les secrets des scripts et les détecter à chaque commit | B3 | Variables protégées de GitLab, gitleaks |
-| 1 | Mettre en place des backups automatisés, en continu pour PostgreSQL, et un test de restore régulier | B4 | pgBackRest, mongodump, copie chiffrée hors site |
+| 1 | Mettre en place des backups automatisés, en continu pour PostgreSQL, et un test de restore régulier | B4 | pgBackRest, mongodump, règle 3-2-1 avec copie chiffrée hors ligne et hors site |
 | 1 | Centraliser le monitoring et les alertes | B5 | Prometheus, Grafana, Loki |
 | 2 | Automatiser la chaîne, du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | B1, B2, B3 | GitLab CI, SonarQube, Trivy |
 | 2 | Placer les scripts et la configuration des Ops dans Git | B6 | Ansible |
