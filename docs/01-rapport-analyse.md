@@ -1339,7 +1339,8 @@ configuration de collecte et les dashboards.
 **Réglage à ne pas oublier.** Prometheus ne conserve que 15 jours de
 métriques par défaut, alors que les SLO se calculent sur 30 jours
 (section 3.3). La durée proposée est de 13 mois, pour comparer un mois à
-celui de l'année précédente ; l'espace disque est à mesurer en J1.
+celui de l'année précédente. L'espace disque est estimé entre 35 et
+70 Go, puis mesuré en J1 (document technique, section 5.5).
 
 ### 4.6 Registry d'artifacts (besoin B10)
 

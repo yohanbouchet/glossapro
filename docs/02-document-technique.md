@@ -199,11 +199,11 @@ La documentation de GitLab demande de sauvegarder ces deux fichiers à
 part ([GitLab,
 backup](https://docs.gitlab.com/administration/backup_restore/backup_gitlab/)).
 
-**À vérifier avant J3.** La capacité des 4 serveurs physiques n'est pas
-documentée. Doubler les services n'est possible que si elle suffit ;
-l'arrêt de Jenkins et d'Artifactory libère 8 vCPU, 32 Go de mémoire et
-300 Go de disque. Deux exemplaires sur la même machine physique ne
-protégeraient pas d'une panne de celle-ci.
+**À vérifier dès J0.** La capacité des 4 serveurs physiques n'est pas
+documentée. Les nouveaux outils, puis le doublement des services, ne sont
+possibles que si elle suffit ; l'arrêt de Jenkins et d'Artifactory
+libère 8 vCPU, 32 Go de mémoire et 300 Go de disque. Deux exemplaires sur
+la même machine physique ne protégeraient pas d'une panne de celle-ci.
 
 ### 2.5 Flux réseau et protocoles
 
@@ -216,7 +216,9 @@ protégeraient pas d'une panne de celle-ci.
 | Runner protégé | Serveurs | SSH par clé | Ansible, depuis cette seule machine |
 | Serveurs (Grafana Alloy) | Prometheus et Loki | HTTPS | Envoi des métriques système et des logs, par un seul agent |
 | Prometheus | Services | HTTPS | Collecte des métriques des applications |
-| Bases de données | Serveur de backup | SSH ou TLS | Backups et archives |
+| Serveur de backup | Bases de données | SSH ou TLS | Il lance lui-même les backups, comme le demande l'ANSSI (fiche « IT backup », R8) |
+| PostgreSQL | Serveur de backup | TLS | Seule exception : le journal des modifications est envoyé en continu |
+| Administrateurs | Serveurs | SSH, compte nominatif | Intervention exceptionnelle, depuis un réseau d'administration séparé |
 
 Tout flux absent de ce tableau est bloqué par défaut.
 
@@ -401,12 +403,403 @@ prévisionnel ; responsabilités par étape (qui fait quoi) ; ressources
 nécessaires (humaines, techniques, budgétaires) ; indicateurs de succès
 pour chaque étape clé. -->
 
+Ce plan applique la feuille de route de la proposition de processus
+DevOps (section 4.4). Les durées et les charges sont des **estimations de
+départ**, à corriger avec les équipes à la fin de chaque jalon. L'annexe B
+donne la référence de chaque valeur retenue, ou signale qu'il n'y en a
+pas.
+
+### 4.1 Calendrier prévisionnel
+
+Les mois sont relatifs : le mois 1 commence quand la direction valide la
+proposition.
+
+```mermaid
+gantt
+  %% Dates fictives : seul le numéro du mois est affiché sur l'axe
+  title Calendrier prévisionnel, en mois (M1 à M12)
+  dateFormat YYYY-MM-DD
+  axisFormat M%-m
+  tickInterval 1month
+  section J0
+    Failles urgentes, quick wins       :2001-01-01, 2001-02-01
+  section J1
+    Backups et tests de restore        :2001-02-01, 2001-04-01
+    Monitoring et alertes              :2001-02-01, 2001-04-01
+  section J2
+    Ansible, intégration, modèles      :2001-04-01, 2001-06-01
+    Migration du pilote                :2001-05-01, 2001-06-15
+    Cinq autres applications           :2001-06-15, 2001-08-01
+    Tests automatisés                  :2001-05-01, 2001-08-01
+  section J3
+    Arrêt de Jenkins et d'Artifactory  :2001-08-01, 2001-09-01
+    Composants doublés                 :2001-08-01, 2001-11-01
+    Accessibilité                      :2001-09-01, 2001-11-01
+  section J4
+    OpenBao                            :2001-11-01, 2001-12-15
+    OpenTofu                           :2001-11-15, 2001-12-31
+  section Tous
+    Formation                          :2001-01-01, 2001-12-31
+```
+
+| Jalon | Mois | Ce qui doit être prêt avant de commencer |
+|---|---|---|
+| J0 · Quick wins et urgences | 1 | Accord de la direction ; référents nommés |
+| J1 · Protéger | 2 et 3 | RTO et RPO fixés ; capacité des serveurs connue ; matériel de backup disponible |
+| J2 · Accélérer | 4 à 7 | Restore réussi : on ne touche pas aux deployments sans backup testé |
+| J3 · Regrouper et fiabiliser | 8 à 10 | Toutes les applications migrées dans GitLab CI ; capacité suffisante pour doubler les services |
+| J4 · Transformer | 11 et 12 | Serveurs décrits dans Ansible ; hyperviseur ou cloud pilotable par API, sinon OpenTofu est reporté |
+
+Un jalon se termine quand ses critères de sortie sont atteints, pas quand
+la date est passée. En cas de retard, la suite est décalée.
+
+### 4.2 Responsabilités
+
+La matrice RACI indique, pour chaque étape, qui **réalise** (R), qui
+**rend compte** du résultat (A, *accountable*), qui est **consulté** (C)
+et qui est **informé** (I). Il y a un seul A par ligne.
+
+| Jalon | Étape | Maryam Karim | Diego | Équipe plateforme | Référents Ops | Équipes produit |
+|---|---|---|---|---|---|---|
+| J0 | Corriger les 5 failles urgentes | I | A | C | C | R |
+| J0 | Remplacer les cinq approbations | A | R | C | C | C |
+| J0 | Sortir les secrets des scripts et les changer | I | A | R | R | C |
+| J1 | Fixer le RTO et le RPO | A | R | C | C | C |
+| J1 | Backups et tests de restore | I | I | A, R | R | I |
+| J1 | Monitoring et alertes | I | I | A, R | R | C |
+| J2 | Ansible et modèles de pipeline | — | I | A, R | R | C |
+| J2 | Migrer une application et ses tests | — | I | C | R | A, R |
+| J3 | Arrêter Jenkins et Artifactory | I | A | R | C | C |
+| J3 | Doubler les composants critiques | I | C | A, R | R | C |
+| J3 | Accessibilité | I | I | C | — | A, R |
+| J4 | OpenBao et OpenTofu | I | C | A, R | R | C |
+| Tous | Valider le passage au jalon suivant | I | A, R | C | C | C |
+| Tous | Budget et achats | A | R | C | — | — |
+
+Dans l'équipe plateforme, le référent sécurité suit les failles et les
+secrets. Chaque tâche critique a toujours deux personnes capables de la
+faire.
+
+### 4.3 Ressources
+
+**Ressources humaines.** Une journée (j) est le travail d'une personne
+pendant un jour. Le pourcentage compare la charge au temps disponible.
+
+| Jalon | Équipe plateforme | Référents Ops | Équipes produit | Total |
+|---|---|---|---|---|
+| J0 | 22 j (73 %) | 10 j (62 %) | 24 j (86 %) | 56 j |
+| J1 | 49 j (82 %) | 22 j (69 %) | 17 j (30 %) | 88 j |
+| J2 | 94 j (78 %) | 25 j (39 %) | 98 j (87 %) | 217 j |
+| J3 | 45 j (50 %) | 17 j (35 %) | 57 j (68 %) | 119 j |
+| J4 | 45 j (75 %) | 14 j (44 %) | 7 j (12 %) | 66 j |
+| **Total** | **255 j** | **88 j** | **203 j** | **546 j** |
+
+- **Hypothèses.** Temps réservé au projet : 50 % pour les 3 personnes de
+  l'équipe plateforme, 40 % pour les 2 référents Ops, 10 % pour les
+  14 membres des équipes produit, sur 20 jours par mois. Le détail par
+  action est en annexe A.
+- **Marge.** La charge représente 61 % du temps disponible. Le reste
+  couvre les congés, les incidents et les erreurs d'estimation.
+- **Fourchette.** Au début d'un projet, une estimation n'est qu'un ordre de
+  grandeur, précis entre − 25 % et + 75 % (PMBOK Guide). Les 546 j
+  représentent donc de 410 à 955 j environ. Dans le cas le plus
+  défavorable, l'équipe plateforme aurait besoin d'environ 15 mois au lieu
+  de 12 : J4 serait alors reporté, et J0 à J3 tiendraient en un peu plus
+  de 12 mois.
+- **Formation.** Elle est comprise dans le total : 93 j.
+- **Points de tension.** L'équipe plateforme dépasse 70 % en J0, J1, J2 et
+  J4 ; les équipes produit dépassent 85 % en J0 et J2. En cas de retard,
+  on décale une action ; on ne réduit pas les tests.
+- **Contrôle du périmètre.** Les besoins *Must have* prennent 51 % de
+  l'effort. Le seuil d'environ 60 % conseillé par le DSDM (rapport,
+  section 3.1) est respecté.
+
+S'y ajoute le pilotage par Diego : environ 2 jours par mois.
+
+**Ressources techniques.**
+
+| Ressource | Rôle | Jalon |
+|---|---|---|
+| `INT-RUN` | Runner de build et de tests | J0 |
+| `INT-BAK`, sur un autre serveur physique que les bases | Dépôt de backups | J1 |
+| Deux supports amovibles chiffrés, utilisés à tour de rôle | Copie hors ligne : l'un est toujours sur l'autre site | J1 |
+| `INT-MON` | Prometheus, Grafana, Loki | J1 |
+| `INT-SON` | SonarQube | J2 |
+| `STG-*` | Environnement d'intégration | J2 |
+| `WFR-002` et les seconds exemplaires | Redondance | J3 |
+| `INT-BAO` | OpenBao | J4 |
+
+Un inventaire de la capacité des 4 serveurs physiques est donc nécessaire
+dès J0. L'arrêt de Jenkins et d'Artifactory ne libère de la place qu'en
+J3.
+
+**Budget.** Les outils retenus sont gratuits dans l'édition choisie. Les
+achats ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
+
+| À chiffrer | Jalon | Nécessité |
+|---|---|---|
+| Stockage de backup, supports amovibles, lieu de conservation | J1 | Indispensable |
+| Serveur supplémentaire | J1 à J3 | Si la capacité actuelle ne suffit pas |
+| Formations externes | J0 à J4 | Option : Ahmed et Mathieu peuvent assurer une partie |
+| Audit RGAA par un prestataire | J3 | Option : regard extérieur sur l'audit interne |
+| Compensation des astreintes | À partir de J1 | Seulement si l'on-call dépasse les heures ouvrées |
+| GitLab Premium | — | Option : approbations obligatoires, environnements protégés |
+
+### 4.4 Indicateurs de succès
+
+| Jalon | Indicateur | Départ | Attendu à la fin du jalon | Mesuré par |
+|---|---|---|---|---|
+| J0 | Failles urgentes ouvertes | 5 | 0 | Nouvelle analyse de sécurité |
+| J0 | Délai d'approbation | 24 h en moyenne | Objectif fixé avec la direction | GitLab |
+| J1 | Restore testé | Aucun test décrit | Réussi pour PostgreSQL et MongoDB, depuis les deux copies | Compte rendu du test |
+| J1 | Perte de données possible sur PostgreSQL | 3 % des transactions de 24 h perdues lors d'un incident | Environ 1 minute | Âge de la dernière archive |
+| J1 | Détection d'un incident | 1 h | Quelques minutes | Alertmanager |
+| J2 | Durée d'un deployment | 8 h | 2 h | GitLab CI |
+| J2 | Tests automatisés | 40 % | 80 % | Rapports de tests |
+| J2 | Applications dans GitLab CI | 0 sur 6 | 6 sur 6 | GitLab |
+| J3 | Disponibilité de GlossaLearn | 85 % pendant une campagne | 99,5 % sur 30 jours | Prometheus |
+| J3 | Résolution d'un incident | 4 h en moyenne | 1 h | Jira et Alertmanager |
+| J3 | Outils à maintenir dans la chaîne | Jenkins et Artifactory en plus de GitLab | Les deux arrêtés | Inventaire |
+| J4 | Secrets de production dans OpenBao | 0 % | 100 % | Inventaire des secrets |
+
+Le temps de traitement de GlossaFlow (15 min pour 5 visées) n'est pas
+promis ici : doubler le service aide à absorber les pics, mais la cause
+de la lenteur n'est pas connue. Les métriques de J1 serviront à la
+trouver.
+
 ## 5. Gestion et sécurisation des données
 
 <!-- Consigne du modèle : gestion des secrets et des credentials (outils,
 pratiques) ; contrôle des accès et principe du moindre privilège ;
 sécurisation des configurations (chiffrement, rotation des secrets) ;
 recommandations pour la résilience et la continuité de service. -->
+
+Trois références guident cette section : le RGPD, l'ANSSI (guide
+d'hygiène informatique, fiches « DevSecOps » et « IT backup ») et le NIST
+Cybersecurity Framework 2.0, utilisé comme liste de contrôle.
+
+### 5.1 Données à protéger
+
+| Donnée | Où | Risque principal | Protection |
+|---|---|---|---|
+| Comptes, abonnements et résultats des utilisateurs, dont peut-être des mineurs | MongoDB (GlossaLearn) | Fuite de données personnelles | Accès limités, chiffrement, registre des traitements |
+| Textes confiés par les clients | PostgreSQL (GlossaFlow) | Fuite de documents confidentiels | Les mêmes, et aucune copie en intégration |
+| Secrets : mots de passe, clés, tokens | GitLab, puis OpenBao | Prise de contrôle du SI | Section 5.2 |
+| Code et pipelines | GitLab | Code malveillant livré en production | Main branch protégée, revue, 2FA |
+| Backups | `INT-BAK` et copie hors ligne | Vol, ou destruction par un ransomware | Chiffrement, accès séparés, copie débranchée |
+| Logs | `INT-MON` | Effacement des traces, données personnelles oubliées | Envoi immédiat hors du serveur, durée limitée |
+
+Trois points ne sont documentés nulle part et restent à établir avec la
+direction : le délégué à la protection des données (DPO), le registre des
+traitements et la durée de conservation des données des clients.
+
+### 5.2 Secrets et credentials
+
+**Principe : personne ne se transmet un mot de passe.** Une application ou
+un pipeline reçoit seulement les secrets dont il a besoin, au moment où
+il en a besoin. Une personne qui doit intervenir utilise son propre
+compte, pas un mot de passe partagé.
+
+| | De J0 à J3 | À partir de J4 |
+|---|---|---|
+| Outil | Variables CI/CD de GitLab : protégées, masquées et cachées (*masked and hidden*) ; identifiants chiffrés de Jenkins tant qu'il reste en place | OpenBao (MPL-2.0) |
+| Portée | Un jeu de variables par environnement | Une policy par application et par environnement ; tout est refusé par défaut |
+| Trace des accès | Limitée aux jobs | Chaque lecture est enregistrée |
+| Limite | Une personne qui peut modifier le pipeline peut détourner un secret : toute modification du pipeline est relue par un référent Ops | Un outil de plus à maintenir et à sauvegarder |
+
+Le schéma montre le trajet d'un secret à partir de J4 :
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Git as GitLab
+  participant Ans as Runner protégé (Ansible)
+  participant Bao as OpenBao
+  participant App as Serveur de l'application
+  participant Log as Loki
+  Git->>Ans: job de release et token d'identité
+  Ans->>Bao: présente le token d'identité
+  Bao->>Bao: vérifie le projet, la branch et la policy
+  Bao-->>Ans: secrets de cette application, accès de courte durée
+  Bao->>Log: accès enregistré, sans la valeur du secret
+  Ans->>App: fichier de configuration lisible par l'application seule
+  App->>App: lit ses secrets au démarrage
+```
+
+- **Pas de premier mot de passe à cacher.** GitLab donne à chaque job un
+  token d'identité signé, disponible dans l'édition gratuite
+  ([GitLab, ID tokens](https://docs.gitlab.com/ci/secrets/id_token_authentication/)).
+  OpenBao le vérifie ; aucun mot de passe d'OpenBao n'est rangé dans
+  GitLab.
+- **Ouverture du coffre.** Au démarrage, OpenBao est scellé : il faut
+  réunir plusieurs parts d'une clé pour l'ouvrir
+  ([OpenBao, seal](https://openbao.org/docs/concepts/seal/)). Proposition :
+  5 parts confiées à 5 personnes, dont 3 sont nécessaires : c'est le
+  réglage par défaut d'OpenBao. Ces parts servent seulement à ouvrir le
+  coffre, pas à lire chaque secret.
+- **Coffre en panne.** Les applications continuent de fonctionner, car
+  leur configuration est déjà sur leur serveur. Seules les releases
+  attendent.
+- **Traces.** OpenBao enregistre toutes les requêtes et masque les valeurs
+  sensibles ([audit](https://openbao.org/docs/audit/)). Les tâches
+  Ansible qui manipulent un secret utilisent `no_log: true`.
+
+**Si un secret est publié par erreur**, l'ordre compte :
+
+1. le révoquer et en créer un nouveau ;
+2. chercher dans les logs s'il a été utilisé ;
+3. le retirer du code ; le supprimer de l'historique de Git ne suffit
+   pas, car il a pu être copié ;
+4. écrire un post-mortem, et prévenir la CNIL si des données
+   personnelles ont pu être lues (section 5.6).
+
+### 5.3 Accès et moindre privilège
+
+Chacun reçoit les droits nécessaires à son travail, et pas davantage.
+
+| Profil | GitLab | Serveurs de production | Secrets de production | Données de production |
+|---|---|---|---|---|
+| Développeur | Propose un changement | Aucun accès ; logs et dashboards dans Grafana | Aucun | Aucun |
+| Maintainer d'une équipe produit | Fusionne et lance la release | Aucun accès direct | Aucun en lecture | Aucun |
+| Référent Ops | Fusionne et lance la release | Compte nominatif, ouvert pour une intervention | Aucun en permanence ; accès temporaire à ceux de son produit | Lecture, pour un diagnostic |
+| Équipe plateforme | Gère `platform/` et les runners | Compte nominatif, droits d'administration tracés | Gère le coffre et ses policies | Aucune lecture courante ; restore |
+| Runner protégé (`INT-ANS`) | Exécute les jobs de la main branch | Seul compte automatique autorisé à les modifier | Ceux de l'application livrée, le temps du job | Aucun |
+| Application | — | Son propre compte système | Les siens | Sa base seulement, sans droits d'administration |
+
+Règles communes :
+
+- **Comptes nominatifs**, pour savoir qui a fait quoi (ANSSI, mesure 8),
+  et 2FA (deux facteurs d'authentification) obligatoire dans GitLab.
+  Grafana et OpenBao utilisent la connexion de GitLab : un seul compte à
+  fermer lors d'un départ.
+- **Accès temporaires.** Un accès exceptionnel a une date de fin.
+- **Accès de secours.** Un compte d'urgence existe si GitLab ou OpenBao
+  est en panne. Il est gardé sous enveloppe scellée ; son usage déclenche
+  une alerte et un post-mortem.
+- **Revue des droits** chaque trimestre. La CNIL demande au moins une
+  revue par an
+  ([CNIL, habilitations](https://www.cnil.fr/fr/securite-gerer-les-habilitations)).
+- **Départ ou changement de poste** : droits retirés le jour même, et
+  secrets connus de la personne changés.
+
+### 5.4 Configurations : chiffrement et rotation
+
+**Chiffrement.**
+
+| Où | Moyen | À savoir |
+|---|---|---|
+| Sur le réseau | TLS pour tous les flux de la section 2.5, SSH par clé | Les versions TLS 1.0 et 1.1 sont refusées |
+| Disques des bases | Chiffrement du disque par Linux (LUKS) | Ni PostgreSQL ni MongoDB Community ne chiffrent eux-mêmes leurs fichiers ; pour MongoDB, c'est réservé à l'édition Enterprise |
+| Backups | AES-256 avec pgBackRest ; chiffrement avant copie pour MongoDB | Désactivé par défaut dans pgBackRest |
+| À long terme | Inventaire des algorithmes (J4) | Prépare le passage à la cryptographie post-quantique (rapport, section 2.4) |
+
+Sources : [PostgreSQL, encryption
+options](https://www.postgresql.org/docs/current/encryption-options.html),
+[MongoDB, encryption at
+rest](https://www.mongodb.com/docs/manual/core/security-encryption-at-rest/),
+[pgBackRest, configuration](https://pgbackrest.org/configuration.html).
+
+**Rotation des secrets.** Renouveler un secret limite la durée pendant
+laquelle une fuite non détectée est utilisable. Les références de ces
+fréquences sont en annexe B.
+
+| Secret | Fréquence | Comment |
+|---|---|---|
+| Tous | Aussitôt après une fuite ou un départ | Révocation, puis nouveau secret |
+| Mots de passe des bases | Une fois par an ; tous les 90 jours à partir de J4 | Pipeline planifié qui change le mot de passe, puis redéploie la configuration |
+| Tokens GitLab | Tous les 90 jours | Date d'expiration obligatoire : [365 jours au plus par défaut](https://docs.gitlab.com/user/profile/personal_access_tokens/) |
+| Clé SSH d'Ansible | Une fois par an | Nouvelle clé installée par Ansible, puis ancienne retirée |
+| Certificats TLS publics | Automatique | Durée de vie maximale : 200 jours depuis le 15/03/2026, 100 jours à partir du 15/03/2027, 47 jours à partir du 15/03/2029 ([CA/Browser Forum](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)) |
+| Clé de chiffrement des backups | Tous les 2 ans | Nouvelle clé pour les nouveaux backups ; l'ancienne est gardée tant qu'un backup en dépend |
+
+La clé des backups est gardée **hors du SI**, par deux personnes : si elle
+n'existait que dans OpenBao, une panne générale rendrait les backups
+illisibles.
+
+**Configurations sûres.** Les rôles Ansible ferment les ports inutiles,
+changent les mots de passe par défaut et appliquent les mises à jour de
+sécurité. Une modification faite à la main sur un serveur est détectée par
+une exécution à blanc planifiée (`--check --diff`), puis corrigée.
+
+### 5.5 Durées de conservation et espace disque
+
+Les métriques et les logs ne répondent pas aux mêmes règles : une
+métrique est un nombre (charge d'un serveur), un log raconte un événement
+et peut contenir des données personnelles. Les références sont en
+annexe B.
+
+| Donnée | Durée proposée | Pourquoi |
+|---|---|---|
+| Logs de sécurité : connexions, droits, secrets, releases, pare-feu | 12 mois, dont les 3 derniers consultables tout de suite | L'ANSSI demande au moins un an (mesure 36) ; la CNIL conseille entre six mois et un an ([journalisation](https://www.cnil.fr/fr/securite-tracer-les-operations)). 12 mois respecte les deux |
+| Logs techniques des applications | 31 jours | Diagnostic ; couvre la période des SLO |
+| Métriques | 13 mois | Comparer un mois à celui de l'année précédente ; aucune obligation légale |
+| Backups en ligne | 31 jours, à valider par la direction | Revenir avant une erreur découverte tard |
+| Artifacts de la CI | 7 jours | Les versions livrées sont dans le registry, pas dans les artifacts |
+
+**Espace disque des métriques.** Prometheus donne une formule : durée en
+secondes × mesures par seconde × 1 à 2 octets
+([stockage](https://prometheus.io/docs/prometheus/latest/storage/)). Avec
+une hypothèse de 30 000 séries relevées toutes les 30 secondes, soit
+1 000 mesures par seconde, 13 mois occupent **environ 35 à 70 Go**. Le
+volume réel est mesuré en J1.
+
+**Pour ne pas remplir les disques :**
+
+- une taille maximale est fixée dans Prometheus
+  (`--storage.tsdb.retention.size`) : les mesures les plus anciennes sont
+  supprimées en premier ;
+- la suppression des logs est activée dans Loki : par défaut, il les garde
+  [sans limite de durée](https://grafana.com/docs/loki/latest/operations/storage/retention/) ;
+- les mesures inutiles ne sont pas collectées ;
+- une alerte part quand un disque est rempli à 80 %.
+
+Les logs ne contiennent ni mot de passe, ni texte de client.
+
+### 5.6 Résilience et continuité de service
+
+**Que faire, selon l'incident ?**
+
+| Incident | Réponse | Perte de données visée |
+|---|---|---|
+| Release défectueuse | Smoke tests, puis version précédente réinstallée par Ansible | Aucune |
+| Panne d'un serveur physique | À partir de J3, le second exemplaire prend le relais ; avant, reconstruction par Ansible et restore | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
+| Suppression par erreur | Restore à l'instant qui précède l'erreur | Comme ci-dessus |
+| Ransomware | Isoler le serveur de backup, reconstruire les serveurs par Ansible, vérifier puis restaurer la copie hors ligne | Depuis la dernière copie hors ligne |
+| Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
+| Fuite de données personnelles | Bloquer l'accès, changer les secrets, garder les logs ; notifier la CNIL dans les 72 h s'il y a un risque, et les personnes concernées si ce risque est élevé ([CNIL](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles)) | — |
+
+Le délai visé est d'une heure (RTO, hypothèse à valider) pour les
+incidents courants. Après un ransomware, il sera plus long : le premier
+exercice donnera une valeur réaliste.
+
+**Recommandations.**
+
+1. **Séparer les backups de la production** : réseau distinct, comptes
+   d'administration dédiés et nominatifs (ANSSI, fiche « IT backup »). Une
+   personne qui prend le contrôle de la production ne doit pas pouvoir
+   effacer les backups.
+2. **Écrire l'ordre de redémarrage** : réseau, serveur de backup et
+   `INT-ANS`, bases de données, services, interfaces, puis GitLab et les
+   autres outils.
+3. **S'exercer** : un restore automatique chaque semaine, un restore
+   depuis la copie hors ligne chaque trimestre, et une fois par an la
+   simulation d'une panne complète.
+4. **Garder les procédures accessibles** quand le SI est arrêté : une copie
+   imprimée et une copie hors ligne, avec les numéros des personnes à
+   joindre.
+
+**Contrôle de couverture.** Les six fonctions du
+[NIST CSF 2.0](https://www.nist.gov/cyberframework) ont toutes une
+réponse :
+
+| Fonction | Réponse chez GlossaPro |
+|---|---|
+| Govern (gouverner) | Responsabilités (section 4.2), RTO et RPO validés par la direction |
+| Identify (identifier) | Données à protéger (5.1), inventaire des serveurs, SBOM |
+| Protect (protéger) | Secrets, accès, chiffrement (5.2 à 5.4) |
+| Detect (détecter) | Contrôles du pipeline, logs, alertes (3.3 et 5.5) |
+| Respond (répondre) | Procédures par incident, post-mortem |
+| Recover (rétablir) | Backups, restore, exercices |
 
 ## 6. Conclusion
 
@@ -418,3 +811,77 @@ attendus ; prochaines étapes et points de vigilance pour la mise en œuvre.
 
 <!-- Consigne du modèle : schémas détaillés, extraits de configuration,
 exemples de pipelines, références techniques. -->
+
+### Annexe A. Détail de l'estimation des charges
+
+Estimations de départ, en jours de travail, à corriger avec les équipes
+(hypothèses : section 4.3). Les besoins B1 à B14 sont définis dans le
+rapport, section 3.1.
+
+| Jalon | Action | Besoin | Plateforme | Référents Ops | Équipes produit | Total |
+|---|---|---|---|---|---|---|
+| J0 | Corriger les 5 failles urgentes | B3 | 2 | 2 | 12 | 16 |
+| J0 | QW1 et QW2 : revue unique, notifications | B7 | 2 | 1 | 1 | 4 |
+| J0 | QW3 : runner, gitleaks et SAST sur 6 dépôts | B3 | 4 | 0 | 1 | 5 |
+| J0 | QW4 : inventaire et changement des secrets | B3 | 5 | 3 | 1 | 9 |
+| J0 | QW5 et QW6 : scripts dans Git, premier restore | B4 | 4 | 2 | 0 | 6 |
+| J0 | Valeurs de départ des métriques | B5 | 2 | 0 | 1 | 3 |
+| J0 | Formation : Git, secrets | B11 | 3 | 2 | 8 | 13 |
+| J1 | Backups PostgreSQL et MongoDB, règle 3-2-1 | B4 | 15 | 8 | 0 | 23 |
+| J1 | Backup et restore de GitLab | B4 | 4 | 0 | 0 | 4 |
+| J1 | Prometheus, Grafana, Loki, alertes | B5 | 18 | 5 | 2 | 25 |
+| J1 | Métriques des 6 services, SLO | B5 | 2 | 2 | 8 | 12 |
+| J1 | Comptes nominatifs, 2FA, revue des droits | B3 | 3 | 1 | 1 | 5 |
+| J1 | Organisation de l'on-call | B9 | 1 | 2 | 1 | 4 |
+| J1 | Formation : restore, monitoring | B11 | 6 | 4 | 5 | 15 |
+| J2 | Rôles Ansible pour les serveurs | B6 | 24 | 6 | 0 | 30 |
+| J2 | Environnement d'intégration | B1 | 8 | 2 | 0 | 10 |
+| J2 | Modèles de pipeline, runner protégé, SonarQube | B1 | 24 | 0 | 0 | 24 |
+| J2 | Migration du pilote | B1 | 5 | 2 | 5 | 12 |
+| J2 | Migration des 5 autres applications | B1 | 10 | 10 | 20 | 40 |
+| J2 | Tests automatisés, de 40 à 80 % | B2 | 6 | 0 | 50 | 56 |
+| J2 | SBOM, Renovate, pipeline planifié | B3 | 6 | 0 | 0 | 6 |
+| J2 | Chemin des hotfixes | B9 | 1 | 1 | 1 | 3 |
+| J2 | Formation : tests, GitLab CI, Ansible | B11 | 10 | 4 | 22 | 36 |
+| J3 | Registries de GitLab, arrêt de Jenkins et d'Artifactory | B10 | 8 | 0 | 2 | 10 |
+| J3 | API gateway et services doublés, tests de charge | B8 | 19 | 9 | 6 | 34 |
+| J3 | Réplication des bases, backup continu de MongoDB | B8 | 15 | 7 | 2 | 24 |
+| J3 | Passage de Redis à Valkey | B3 | 2 | 1 | 1 | 4 |
+| J3 | Audit RGAA, corrections, axe-core | B12 | 1 | 0 | 32 | 33 |
+| J3 | Formation : accessibilité | B11 | 0 | 0 | 14 | 14 |
+| J4 | OpenBao | B3 | 14 | 2 | 4 | 20 |
+| J4 | OpenTofu | B6 | 16 | 4 | 0 | 20 |
+| J4 | Inventaire cryptographique | B14 | 3 | 1 | 1 | 5 |
+| J4 | Mesures d'écoconception | B13 | 3 | 1 | 2 | 6 |
+| J4 | Formation : OpenTofu, bases du cloud | B11 | 9 | 6 | 0 | 15 |
+| **Total** | | | **255** | **88** | **203** | **546** |
+
+### Annexe B. Références des valeurs retenues
+
+Deux référentiels servent de repère sans être obligatoires pour
+GlossaPro : les CIS Controls v8.1, bonnes pratiques de sécurité classées
+par priorité, et PCI DSS v4.0.1, la norme des données de carte bancaire.
+
+| Valeur retenue | Référence | Ce que dit la référence |
+|---|---|---|
+| Équipe plateforme : 50 % du temps pour le projet | [Google, SRE Book](https://sre.google/sre-book/eliminating-toil/) | Au moins 50 % du temps de chaque SRE va aux projets, le reste à l'exploitation |
+| Référents Ops : 40 % ; équipes produit : 10 % | **Aucune norme** : hypothèse à valider avec Diego | — |
+| Fourchette de − 25 % à + 75 % | PMBOK Guide, 6e édition, cité par [Rebel's Guide to PM](https://rebelsguidetopm.com/rom-estimate/) | Précision d'un ordre de grandeur en début de projet |
+| Ouverture du coffre : 3 parts sur 5 | [OpenBao](https://openbao.org/docs/commands/operator/init/) ; PCI DSS, 3.7.6 | Réglage par défaut ; une clé ne dépend jamais d'une seule personne |
+| Tokens et mots de passe des bases : 90 jours | [CIS AWS Foundations Benchmark, 1.13](https://docs.aws.amazon.com/securityhub/latest/userguide/iam-controls.html) | Clés d'accès renouvelées tous les 90 jours au plus ; appliqué ici par analogie |
+| Mots de passe des bases : un an jusqu'à J4 | PCI DSS, 8.6.3 | Fréquence fixée par une analyse de risque. Écart assumé : avant OpenBao, le changement est manuel |
+| Clé SSH d'Ansible : un an ; clé des backups : 2 ans | [NIST SP 800-57, partie 1, tableau 1](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf) | Clé privée d'authentification : 1 à 2 ans ; clé de chiffrement de données : 2 ans au plus |
+| Logs de sécurité : 12 mois | ANSSI, guide d'hygiène, mesure 36 ; CNIL ; PCI DSS, 10.5.1 | Au moins un an ; six mois à un an ; 12 mois, dont 3 consultables immédiatement |
+| Logs techniques : 31 jours | [Google Cloud](https://cloud.google.com/logging/quotas) ; [Azure Monitor](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-retention-configure) | 30 jours par défaut chez les deux |
+| Métriques : 13 mois | [Amazon CloudWatch](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html) | 15 mois ; 13 suffisent pour comparer un mois à celui de l'année précédente |
+| Backups en ligne : 31 jours | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html) ; [Azure Database for PostgreSQL](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-backup-restore) | Jusqu'à 35 jours chez les deux |
+| Revue des droits : chaque trimestre | CIS Controls, 5.1 ; CNIL | Au moins chaque trimestre ; au moins chaque année |
+| Restore testé : chaque trimestre au moins | CIS Controls, 11.5 | Chaque trimestre, ou plus souvent |
+| Exercice de panne complète : chaque année | CIS Controls, 17.7 | Exercice de réponse à incident au moins une fois par an |
+| Alerte disque : 80 % | [Prometheus](https://prometheus.io/docs/prometheus/latest/storage/) | Ne pas réserver plus de 80 à 85 % du disque aux métriques |
+
+Les CIS Controls sont publiés par le
+[Center for Internet Security](https://www.cisecurity.org/controls/v8-1),
+PCI DSS par le
+[PCI Security Standards Council](https://www.pcisecuritystandards.org/document_library/).
+Sources consultées le 15/12/2026.
