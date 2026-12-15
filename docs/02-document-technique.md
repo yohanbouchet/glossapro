@@ -9,6 +9,43 @@ périmètre couvert ; public cible (équipes DevOps) ; lien avec le rapport
 d'analyse, dont ce document est la déclinaison technique. À rédiger en
 dernier. -->
 
+**L'essentiel.** Ce document décrit comment construire la nouvelle chaîne
+de livraison de GlossaPro : GitLab CI pour automatiser, Ansible pour
+configurer les serveurs, des backups testés et un monitoring centralisé.
+La mise en œuvre avance par cinq jalons, sur 12 mois environ.
+
+**Contexte technique.** GlossaPro exploite deux applications, GlossaLearn
+et GlossaFlow, sur 4 serveurs physiques. La livraison passe par GitLab,
+Jenkins, Artifactory et Ansible, avec des étapes manuelles entre les
+équipes. Le [rapport d'analyse](01-rapport-analyse.md) a établi les
+constats, les besoins et le choix des outils ; ce document en est la
+déclinaison technique. L'organisation des équipes et la conduite du
+changement sont dans la
+[proposition de processus DevOps](03-proposition-processus-devops.md).
+
+**Objectifs.**
+
+1. Décrire l'architecture visée et les règles communes (section 2).
+2. Modéliser le pipeline, du commit à la production (section 3).
+3. Planifier le travail : calendrier, responsables, ressources et
+   indicateurs (section 4).
+4. Protéger les secrets, les accès et les données, et prévoir les pannes
+   (section 5).
+
+**Périmètre.** Le document couvre la chaîne de livraison, la configuration
+des serveurs, le monitoring, les backups et la sécurité des données. Il
+ne couvre pas le code des applications, ni la migration vers Kubernetes
+ou un cloud public, gardée pour plus tard.
+
+**Public.** Ce document s'adresse à l'équipe plateforme, aux référents Ops
+et aux développeurs. Les jalons J0 à J4 sont définis dans la proposition
+(section 4.4), les besoins B1 à B14 dans le rapport (section 3.1).
+
+**Hypothèses.** Certaines informations manquent dans les documents
+fournis : édition de GitLab, capacité des serveurs, produit utilisé comme
+API gateway, outil de monitoring actuel. Elles sont signalées dans le
+texte et à confirmer en J0.
+
 ## 2. Architecture IaC et structure de normalisation
 
 <!-- Consigne du modèle : choix d'outillage IaC et justification ;
@@ -762,9 +799,9 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 | Incident | Réponse | Perte de données visée |
 |---|---|---|
 | Release défectueuse | Smoke tests, puis version précédente réinstallée par Ansible | Aucune |
-| Panne d'un serveur physique | À partir de J3, le second exemplaire prend le relais ; avant, reconstruction par Ansible et restore | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
+| Panne d'un serveur physique | À partir de J3, le second exemplaire prend le relais ; avant, reconstruction (avec Ansible à partir de J2) et restore | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
 | Suppression par erreur | Restore à l'instant qui précède l'erreur | Comme ci-dessus |
-| Ransomware | Isoler le serveur de backup, reconstruire les serveurs par Ansible, vérifier puis restaurer la copie hors ligne | Depuis la dernière copie hors ligne |
+| Ransomware | Procédure détaillée ci-dessous | Depuis le dernier backup sain ; au pire, depuis la dernière copie hors ligne |
 | Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
 | Fuite de données personnelles | Bloquer l'accès, changer les secrets, garder les logs ; notifier la CNIL dans les 72 h s'il y a un risque, et les personnes concernées si ce risque est élevé ([CNIL](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles)) | — |
 
@@ -772,15 +809,59 @@ Le délai visé est d'une heure (RTO, hypothèse à valider) pour les
 incidents courants. Après un ransomware, il sera plus long : le premier
 exercice donnera une valeur réaliste.
 
+**Ransomware : les étapes, dans l'ordre.** Elles suivent les conseils de
+[Cybermalveillance.gouv.fr](https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/rancongiciels-ransomwares)
+et de
+[l'ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/anssi-guide-attaques_par_rancongiciels_tous_concernes-v1.0.pdf).
+
+1. **Isoler.** Couper Internet et débrancher du réseau les serveurs
+   touchés, en commençant par protéger `INT-BAK`. Ne pas éteindre les
+   machines : leur mémoire contient des preuves.
+2. **Organiser la réponse.** Diego réunit les personnes concernées et
+   ouvre un registre des événements. La rançon n'est pas payée : rien ne
+   garantit de récupérer les données.
+3. **Garder les preuves et porter plainte**, avant toute réinstallation. Le
+   délai est de 72 h pour être indemnisé par une assurance cyber.
+4. **Notifier la CNIL dans les 72 h** s'il y a un risque pour les personnes,
+   **même sans fuite constatée** : des données personnelles devenues
+   inaccessibles sont déjà une violation
+   ([CNIL](https://www.cnil.fr/fr/violations-de-donnees-personnelles-les-regles-suivre)).
+   Informer aussi les clients de l'interruption.
+5. **Trouver l'entrée de l'attaquant et la fermer**, sinon l'attaque
+   recommence.
+6. **Reconstruire.** Réinstaller les systèmes depuis une source sûre, puis
+   appliquer Ansible avec la copie du dépôt `infrastructure`.
+7. **Vérifier, puis restaurer** : depuis `INT-BAK` s'il est intact, sinon
+   depuis la copie hors ligne. Choisir un backup antérieur à l'intrusion.
+8. **Changer tous les secrets**, rouvrir le service, puis écrire le
+   post-mortem.
+
+**Ce que contient la copie hors ligne.** Si tous les serveurs sont
+chiffrés, GitLab l'est aussi : le code, les paquets et les rôles Ansible
+doivent donc s'y trouver, pas seulement les bases.
+
+| Contenu | Pourquoi |
+|---|---|
+| Bases PostgreSQL et MongoDB | Données des clients |
+| GitLab : dépôts, paquets, `gitlab-secrets.json` et `gitlab.rb` | Code, versions livrées et rôles Ansible |
+| OpenBao, à partir de J4 | Secrets, illisibles sans les parts de la clé |
+| Logs de sécurité | Enquête, même si `INT-MON` est détruit |
+| Procédures et liste des contacts | Utilisables quand tout est arrêté |
+
+La clé de chiffrement n'est jamais sur le même support. Proposition : une
+copie par semaine au moins. Cet intervalle est la perte maximale si
+`INT-BAK` est détruit lui aussi : la direction fixe donc la fréquence
+définitive.
+
 **Recommandations.**
 
 1. **Séparer les backups de la production** : réseau distinct, comptes
    d'administration dédiés et nominatifs (ANSSI, fiche « IT backup »). Une
    personne qui prend le contrôle de la production ne doit pas pouvoir
    effacer les backups.
-2. **Écrire l'ordre de redémarrage** : réseau, serveur de backup et
-   `INT-ANS`, bases de données, services, interfaces, puis GitLab et les
-   autres outils.
+2. **Écrire l'ordre de redémarrage** : réseau ; serveur de backup et
+   `INT-ANS` ; GitLab et OpenBao, qui portent le code et les secrets ;
+   bases de données ; services ; interfaces ; autres outils.
 3. **S'exercer** : un restore automatique chaque semaine, un restore
    depuis la copie hors ligne chaque trimestre, et une fois par an la
    simulation d'une panne complète.
@@ -806,6 +887,41 @@ réponse :
 <!-- Consigne du modèle : résumer les choix techniques et les bénéfices
 attendus ; prochaines étapes et points de vigilance pour la mise en œuvre.
 À rédiger en dernier. -->
+
+**Choix techniques et bénéfices attendus.**
+
+| Choix | Bénéfice attendu |
+|---|---|
+| GitLab pour le code, le pipeline et les paquets | Deux outils de moins à maintenir et plus de passage de relais manuel ; deployment en 2 h au lieu de 8 h |
+| Un seul build, contrôlé à chaque étape | Les défauts et les failles sont vus avant la production |
+| Ansible et un seul runner autorisé à modifier les serveurs | Des environnements identiques et un seul chemin vers la production |
+| Backups en continu, règle 3-2-1, restore testé | Perte visée d'environ une minute pour PostgreSQL |
+| Prometheus, Grafana et Loki | Un incident signalé en quelques minutes au lieu d'une heure |
+| Secrets dans GitLab, puis dans OpenBao | Aucun mot de passe dans le code ni transmis entre collègues |
+
+Ces bénéfices sont des objectifs : les indicateurs de la section 4.4
+diront s'ils sont atteints.
+
+**Prochaines étapes.**
+
+1. Confirmer les hypothèses : édition de GitLab, capacité des serveurs,
+   API gateway.
+2. Corriger les 5 failles urgentes et lancer les quick wins (J0).
+3. Revoir l'estimation des charges avec les équipes.
+4. Préparer le matériel de backup pour J1.
+
+**Points de vigilance.**
+
+- **GitLab devient indispensable.** Une panne bloque les livraisons : son
+  backup et son test de restore font partie de J1.
+- **L'équipe plateforme est la plus sollicitée.** Mieux vaut décaler une
+  action que réduire les tests.
+- **La capacité des serveurs n'est pas connue.** Elle conditionne les
+  nouveaux outils et le doublement des services.
+- **Un retour arrière ne remet pas la base de données dans son état
+  d'avant.** Chaque migration reste compatible avec la version précédente.
+- **Les fins de support changent.** Les versions des outils sont relues
+  chaque trimestre.
 
 ## Annexes
 
@@ -876,6 +992,7 @@ par priorité, et PCI DSS v4.0.1, la norme des données de carte bancaire.
 | Métriques : 13 mois | [Amazon CloudWatch](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html) | 15 mois ; 13 suffisent pour comparer un mois à celui de l'année précédente |
 | Backups en ligne : 31 jours | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.BackupRetention.html) ; [Azure Database for PostgreSQL](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-backup-restore) | Jusqu'à 35 jours chez les deux |
 | Revue des droits : chaque trimestre | CIS Controls, 5.1 ; CNIL | Au moins chaque trimestre ; au moins chaque année |
+| Copie hors ligne : chaque semaine au moins | CIS Controls, 11.2 ; ANSSI, fiche « IT backup », R12 | Backups automatiques au moins chaque semaine ; la copie hors ligne peut être moins fréquente que les backups en ligne |
 | Restore testé : chaque trimestre au moins | CIS Controls, 11.5 | Chaque trimestre, ou plus souvent |
 | Exercice de panne complète : chaque année | CIS Controls, 17.7 | Exercice de réponse à incident au moins une fois par an |
 | Alerte disque : 80 % | [Prometheus](https://prometheus.io/docs/prometheus/latest/storage/) | Ne pas réserver plus de 80 à 85 % du disque aux métriques |
