@@ -788,9 +788,81 @@ aux serveurs, ce qui confirme le deployment et la release manuels de la
 section 2.1. Enfin, la carte elle-même est incomplète : ni integration
 environment, ni monitoring, ni backup, ni versions.
 
-<!-- État visé : à ajouter après l'étape 2, avec la même représentation
-(fiche d'autoévaluation : « Ma cartographie permet de déterminer l'état
-actuel du SI et l'état visé »). -->
+**État visé.** Le schéma suivant reprend la même représentation pour
+montrer le SI à la fin du jalon J3 de la proposition de processus DevOps.
+Les choix d'outils sont justifiés en section 4 ; l'architecture est
+détaillée dans le document technique (section 2.4).
+
+```mermaid
+flowchart TB
+  USERS(["Utilisateurs"])
+  subgraph PROD["Production"]
+    LB["WFR-001 et WFR-002<br/>API gateway doublée<br/>adresse IP virtuelle"]
+    subgraph GSF["GlossaFlow · traduction"]
+      GSFF["GSF-FRONT-001 et 002<br/>React"]
+      GSFB1["GSF-BACK-001 et 003<br/>Node.js"]
+      GSFB2["GSF-BACK-002 et 004<br/>Python · TensorFlow"]
+      GSFDB[("GSF-DB-001 et 002<br/>PostgreSQL répliqué")]
+    end
+    subgraph GSL["GlossaLearn · apprentissage"]
+      GSLF["GSL-FRONT-001 et 002<br/>Angular"]
+      GSLB1["GSL-BACK-001 et 003<br/>Java · Spring Boot"]
+      GSLB2["GSL-BACK-002 et 004<br/>Python · Flask"]
+      GSLDB[("GSL-DB-001 à 003<br/>MongoDB replica set")]
+      GSLR[("GSL-RED-001<br/>Valkey")]
+    end
+  end
+  subgraph STG["Intégration"]
+    STGA["STG-*<br/>mêmes rôles Ansible<br/>un exemplaire par service"]
+  end
+  subgraph TOOLS["Outils DevOps"]
+    GIT["INT-GIT · GitLab<br/>code, CI, registries"]
+    RUN["INT-RUN · runner<br/>build et tests"]
+    SON["INT-SON · SonarQube"]
+    ANS["INT-ANS · runner protégé<br/>Ansible"]
+    MON["INT-MON · Prometheus<br/>Grafana · Loki"]
+    BAK["INT-BAK · dépôt de backups"]
+  end
+  OFF[("Copie chiffrée hors ligne<br/>autre site")]
+  USERS --> LB
+  LB --> GSFF
+  LB --> GSLF
+  GSFF --> GSFB1 --> GSFB2
+  GSFB1 --> GSFDB
+  GSFB2 --> GSFDB
+  GSLF --> GSLB1 --> GSLB2
+  GSLB1 --> GSLDB
+  GSLB2 --> GSLDB
+  GSLB2 --> GSLR
+  RUN -- "récupère les jobs" --> GIT
+  RUN --> SON
+  ANS -- "récupère les jobs et paquets" --> GIT
+  ANS -- "deployment automatique" --> STGA
+  ANS -- "release déclenchée<br/>par une personne" --> PROD
+  PROD -- "métriques et logs" --> MON
+  PROD -- "backups" --> BAK
+  BAK --> OFF
+  classDef default fill:#ffffff,stroke:#374151,color:#1f2937
+  classDef nouveau fill:#dcfce7,stroke:#166534,stroke-width:2px,color:#1f2937
+  class LB,STGA,RUN,SON,MON,BAK,OFF nouveau
+  style PROD fill:#f9fafb,stroke:#6b7280,color:#1f2937
+  style GSF fill:#ffffff,stroke:#9ca3af,color:#1f2937
+  style GSL fill:#ffffff,stroke:#9ca3af,color:#1f2937
+  style STG fill:#f9fafb,stroke:#6b7280,color:#1f2937
+  style TOOLS fill:#f9fafb,stroke:#6b7280,color:#1f2937
+```
+
+**Légende.** Fond vert, cadre vert épais : élément nouveau, ou absent de
+l'inventaire actuel. Fond blanc : élément existant ; « 001 et 002 »
+signale un deuxième exemplaire à créer.
+
+| Constat actuel | État visé |
+|---|---|
+| API gateway et services en un seul exemplaire | Deux exemplaires, sur des serveurs physiques différents, si leur capacité le permet |
+| Outils DevOps sans lien automatisé avec les serveurs | Ansible installe les applications, lancé par le pipeline |
+| Jenkins et Artifactory séparés de GitLab | GitLab porte le code, les pipelines et les paquets |
+| Integration environment absent de l'inventaire | Environnement inventorié, configuré comme la production |
+| Ni monitoring ni backup inventoriés | Serveur de monitoring et serveur de backup, avec une copie hors ligne |
 
 ## 3. Analyse des besoins et des problématiques
 
@@ -1229,9 +1301,12 @@ L'outil de monitoring actuel n'est pas nommé dans les documents
   (*graduated*) de la CNCF, alertes avec Alertmanager, dashboards et
   suivi des SLO de la section 3. Limites : langage de requête (PromQL) à
   apprendre.
-- **VictoriaMetrics.** Forces : compatible avec Prometheus, conçu pour de
-  gros volumes. Limites : certaines fonctions sont réservées à
-  l'édition payante ; communauté plus petite.
+- **VictoriaMetrics.** Forces : compatible avec Prometheus (mêmes
+  fichiers de collecte, mêmes dashboards Grafana), un seul programme à
+  installer pour le stockage, version en cluster pour de gros volumes.
+  Limites : pour les alertes, il faut ajouter vmalert et Alertmanager ;
+  certaines fonctions de rétention sont réservées à l'édition payante ;
+  communauté plus petite.
 - **Zabbix.** Forces : très adapté aux serveurs physiques et au réseau,
   interface web complète, version 8.0 supportée jusqu'au 30/11/2031.
   Limites : moins orienté vers les métriques des applications et les SLO.
@@ -1241,6 +1316,30 @@ les logs dans le même Grafana. Les scores de Prometheus et de Zabbix sont
 proches : si l'outil actuel de GlossaPro est déjà Zabbix, il peut être
 gardé pour les serveurs, Prometheus prenant en charge les applications
 (question posée au responsable infrastructure).
+
+**Qui fait quoi ?** Ces outils ne sont pas tous concurrents : chacun
+couvre une étape.
+
+| Étape | Outil retenu | Autres outils étudiés |
+|---|---|---|
+| Collecter sur les serveurs | Grafana Alloy (Apache-2.0) : un seul agent pour les métriques et les logs | OpenTelemetry Collector (Apache-2.0), standard indépendant des éditeurs, utile si des traces sont ajoutées plus tard ; Telegraf (MIT) |
+| Stocker les métriques et calculer les alertes | Prometheus | VictoriaMetrics |
+| Envoyer les alertes | Alertmanager (Apache-2.0) | — |
+| Stocker les logs | Loki | VictoriaLogs (Apache-2.0), plus récent |
+| Afficher | Grafana | — |
+
+**Pourquoi Prometheus plutôt que VictoriaMetrics ?** GlossaPro a 14
+machines dans son inventaire : ce volume ne justifie pas un outil conçu
+pour grandir en cluster, et les équipes trouveront plus facilement de
+l'aide et des exemples avec l'outil le plus répandu. Le choix reste
+réversible : si le volume ou la durée de conservation augmentent
+fortement, VictoriaMetrics peut remplacer Prometheus en reprenant sa
+configuration de collecte et les dashboards.
+
+**Réglage à ne pas oublier.** Prometheus ne conserve que 15 jours de
+métriques par défaut, alors que les SLO se calculent sur 30 jours
+(section 3.3). La durée proposée est de 13 mois, pour comparer un mois à
+celui de l'année précédente ; l'espace disque est à mesurer en J1.
 
 ### 4.6 Registry d'artifacts (besoin B10)
 
@@ -1325,7 +1424,12 @@ PostgreSQL, [continuous archiving](https://www.postgresql.org/docs/current/conti
 [paramètres du WAL](https://www.postgresql.org/docs/current/runtime-config-wal.html)
 et [types JSON](https://www.postgresql.org/docs/current/datatype-json.html) ;
 [pgBackRest, guide utilisateur](https://pgbackrest.org/user-guide.html) ;
-[CNIL, sauvegarder](https://www.cnil.fr/fr/securite-sauvegarder-et-prevoir-la-continuite-dactivite)
+[CNIL, sauvegarder](https://www.cnil.fr/fr/securite-sauvegarder-et-prevoir-la-continuite-dactivite) ;
+[Prometheus, stockage](https://prometheus.io/docs/prometheus/latest/storage/) ;
+VictoriaMetrics, [version simple](https://docs.victoriametrics.com/victoriametrics/single-server-victoriametrics/)
+et [édition Enterprise](https://docs.victoriametrics.com/victoriametrics/enterprise/) ;
+[Grafana Alloy](https://grafana.com/docs/alloy/latest/) ;
+[OpenTelemetry Collector](https://opentelemetry.io/docs/collector/)
 (consultés le 15/12/2026) ;
 [CNCF, projets](https://www.cncf.io/projects/) ; ANSSI, guide start-up
 (fiche 6) et fiches « Back to basics » DevSecOps et IT backup.

@@ -424,10 +424,11 @@ une grille pondérée et des critères éliminatoires. En résumé :
 
 - **GitLab CI** porte le pipeline : GitLab est déjà le dépôt de code, et
   ses registries remplacent aussi Artifactory : deux outils de moins.
-- **Les contrôles de sécurité** sont automatiques à chaque merge
-  request : gitleaks (secrets), SonarQube (analyse statique), Trivy
-  (dépendances et images). L'image de Trivy est épinglée par digest,
-  pour toujours exécuter la version vérifiée.
+- **Les contrôles de sécurité** sont automatiques. À chaque merge
+  request : gitleaks (secrets) et Trivy (dépendances). Après la fusion et
+  avant tout deployment : SonarQube (analyse du code), dont l'édition
+  gratuite n'analyse que la main branch. L'image de Trivy est épinglée
+  par digest, pour toujours exécuter la version vérifiée.
 - **Ansible**, déjà présent, décrit la configuration des serveurs dans
   Git ; OpenTofu viendra ensuite pour créer l'infrastructure par API.
 - **Licences.** Les outils ajoutés sont open source et maintenus. Pour
