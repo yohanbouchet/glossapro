@@ -1,0 +1,56 @@
+# Fichier : app/pyproject.toml
+# Rôle : carte d'identité du service (nom, version, dépendances) et réglages
+#        des outils de contrôle (Ruff, pytest, couverture).
+# Utilisé par : uv (installation et build), Ruff, pytest, le pipeline.
+
+[project]
+name = "translation-service"
+# Valeur de départ : à la release, le pipeline y écrira la vraie version.
+version = "0.0.0"
+description = "Demo translation service, modelled on GSF-BACK-002"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "flask>=3.1.3,<4", # API HTTP, déjà utilisée chez GlossaPro (GSL-BACK-002)
+  "gunicorn>=27,<28", # serveur web de production
+  "psycopg[binary]>=3.3,<4", # accès à PostgreSQL
+]
+
+# Outils de développement : jamais installés sur les serveurs.
+[dependency-groups]
+dev = ["pytest>=9.2,<10", "pytest-cov>=7.1,<8", "ruff>=0.17,<0.18"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+# Attend 7 jours avant d'accepter une nouvelle version : la plupart des
+# paquets piégés sont repérés et retirés dans les premiers jours.
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 80
+
+[tool.ruff.lint]
+# E, W, F : erreurs ; I : ordre des imports ; B : pièges fréquents ;
+# UP : syntaxe moderne ; S : règles de sécurité (injection, secrets...).
+select = ["E", "W", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# S101 interdit « assert », qui est la base des tests pytest.
+"tests/*" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["translation_service"]
+branch = true
+# Chemins relatifs : SonarQube lit le rapport depuis un autre dossier.
+relative_files = true
+
+[tool.coverage.report]
+# 80 % : seuil du quality gate par défaut de SonarQube (« Sonar way »).
+fail_under = 80
+show_missing = true
