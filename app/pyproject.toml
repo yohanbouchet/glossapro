@@ -18,6 +18,8 @@ dependencies = [
 # Outils de développement : jamais installés sur les serveurs.
 [dependency-groups]
 dev = ["pytest>=9.2,<10", "pytest-cov>=7.1,<8", "ruff>=0.17,<0.18"]
+# Scanner officiel de SonarSource : il envoie le code à SonarQube.
+quality = ["pysonar>=1.11,<2"]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]

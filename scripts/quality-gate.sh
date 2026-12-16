@@ -2,17 +2,19 @@
 # Fichier : scripts/quality-gate.sh
 # Rôle : démarre un SonarQube temporaire, analyse le code de app/ et échoue
 #        si la quality gate n'est pas respectée.
-# Utilise : Docker, curl, jq, et app/coverage.xml (créé par pytest).
+# Utilise : Docker, uv, curl, jq, et app/coverage.xml (créé par pytest).
 # Utilisé par : le job « quality-gate » du pipeline ; lancement local
 #               possible.
 set -euo pipefail
 
 # Version lisible + digest : l'empreinte garantit que l'image n'a pas changé.
-readonly SERVER_IMAGE="sonarqube:26.12.0.136340-community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc"
-readonly SCANNER_IMAGE="sonarsource/sonar-scanner-cli:12.5.0.4351_8.5.0@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84"
+# Copie officielle des images Docker chez AWS : Docker Hub limite le nombre
+# de téléchargements et bloquait les machines de GitHub.
+readonly SERVER_IMAGE="public.ecr.aws/docker/library/sonarqube:26.12.0.136340-community@sha256:823d10b1fb7b1524c9abd339f13caefbe52a5d1e26f5b3d436099b0aa7e941dc"
 readonly NAME="sonarqube-quality-gate"
 readonly PORT="${SONAR_PORT:-9000}"
-readonly API="http://127.0.0.1:${PORT}/api"
+readonly SERVER_URL="http://127.0.0.1:${PORT}"
+readonly API="${SERVER_URL}/api"
 readonly PROJECT="translation-service"
 readonly GATE="whole-code"
 readonly START_TIMEOUT_SECONDS=240
@@ -21,15 +23,15 @@ APP_DIR="$(cd "$(dirname "$0")/../app" && pwd)"
 readonly APP_DIR
 # Configuration de curl contenant le mot de passe : un fichier lisible par
 # son seul propriétaire, car une ligne de commande est visible de tous.
-CURL_CONFIG="$(mktemp)"
-readonly CURL_CONFIG
+WORK_DIR="$(mktemp --directory)"
+readonly WORK_DIR
+readonly CURL_CONFIG="$WORK_DIR/curl.conf"
 
 # Appelée par « trap » à la fin du script, même en cas d'erreur.
 # shellcheck disable=SC2329
 cleanup() {
   docker rm --force "$NAME" >/dev/null 2>&1 || true
-  docker network rm "$NAME" >/dev/null 2>&1 || true
-  rm -f "$CURL_CONFIG"
+  rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
 
@@ -56,8 +58,7 @@ fi
 
 # 1. Démarrer le serveur. Le port n'est ouvert que sur la machine elle-même.
 echo "Starting SonarQube..."
-docker network create "$NAME" >/dev/null
-docker run --detach --name "$NAME" --network "$NAME" \
+docker run --detach --name "$NAME" \
   --publish "127.0.0.1:${PORT}:9000" "$SERVER_IMAGE" >/dev/null
 
 set_password "admin"
@@ -103,16 +104,18 @@ SONAR_TOKEN="$(post user_tokens/generate --data "name=scanner" \
   jq -r .token)"
 export SONAR_TOKEN
 status=0
-docker run --rm --network "$NAME" --user "$(id -u):$(id -g)" \
-  --env SONAR_TOKEN --env "SONAR_HOST_URL=http://$NAME:9000" \
-  --env SONAR_USER_HOME=/tmp/.sonar \
-  --volume "$APP_DIR:/usr/src:ro" "$SCANNER_IMAGE" \
-  "-Dsonar.projectKey=$PROJECT" \
-  -Dsonar.sources=src -Dsonar.tests=tests \
-  -Dsonar.python.version=3.14 \
-  -Dsonar.python.coverage.reportPaths=coverage.xml \
-  -Dsonar.scm.disabled=true \
-  -Dsonar.qualitygate.wait=true || status=$?
+(
+  cd "$APP_DIR"
+  uv run --locked --only-group quality pysonar \
+    "-Dsonar.host.url=$SERVER_URL" \
+    "-Dsonar.projectKey=$PROJECT" \
+    -Dsonar.sources=src -Dsonar.tests=tests \
+    -Dsonar.python.version=3.14 \
+    -Dsonar.python.coverage.reportPaths=coverage.xml \
+    "-Dsonar.working.directory=$WORK_DIR/scanner" \
+    -Dsonar.scm.disabled=true \
+    -Dsonar.qualitygate.wait=true
+) || status=$?
 
 # 5. Résumer le résultat, lisible même quand le serveur a disparu.
 echo

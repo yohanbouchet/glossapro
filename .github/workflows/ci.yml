@@ -20,11 +20,17 @@ concurrency:
 
 # Outils de contrôle : version lisible + digest, l'empreinte de l'image. Une
 # image modifiée après coup aurait un autre digest et serait refusée.
+# Aucune ne vient de Docker Hub, qui limite les téléchargements sans compte
+# à 100 par adresse IP et par 6 heures : au premier essai, il a refusé la
+# machine de GitHub (erreur 429).
 env:
   GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
-  ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
   ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+  # actionlint n'est pas publié ailleurs : on prend le programme officiel
+  # sur GitHub et on compare son empreinte SHA-256.
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 
 jobs:
   # 1. Un mot de passe ou une clé a-t-il été écrit dans Git ?
@@ -112,9 +118,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Check the workflow syntax
-        run: >-
-          docker run --rm --network none --volume "$PWD:/repo:ro"
-          --workdir /repo "$ACTIONLINT_IMAGE" -color
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          base="https://github.com/rhysd/actionlint/releases/download"
+          curl --silent --show-error --fail --location --retry 3 \
+            --output "$archive" \
+            "$base/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
+          tar --extract --gzip --file "$archive" \
+            --directory "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
       - name: Check the workflow security
         run: >-
           docker run --rm --network none --volume "$PWD:/repo:ro"
@@ -137,6 +150,10 @@ jobs:
         with:
           name: coverage
           path: app
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+          enable-cache: false
       - name: Analyse the code with SonarQube
         run: ./scripts/quality-gate.sh
 
