@@ -1,0 +1,7 @@
+---
+# Fichier : infrastructure/inventories/integration/group_vars/all.yml
+# Rôle : réglages propres aux serveurs d'intégration.
+# Utilisé par : les rôles, à la place de leurs valeurs par défaut.
+
+# Un seul processus suffit pour des tests.
+python_app_workers: 1

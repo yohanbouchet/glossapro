@@ -1,0 +1,11 @@
+---
+# Fichier : infrastructure/.ansible-lint
+# Rôle : réglages du contrôle des fichiers Ansible.
+# Utilisé par : ansible-lint, en local et dans le pipeline.
+
+# Le niveau le plus exigeant proposé par l'outil.
+profile: production
+offline: true
+# Code téléchargé, contrôlé par ses auteurs.
+exclude_paths:
+  - collections/

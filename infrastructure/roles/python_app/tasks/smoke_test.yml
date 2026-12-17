@@ -1,0 +1,19 @@
+---
+# Fichier : infrastructure/roles/python_app/tasks/smoke_test.yml
+# Rôle : smoke tests : le service répond-il, dans la bonne version, et
+#        voit-il sa base de données ?
+# Utilisé par : playbooks/deploy.yml, après chaque mise en service.
+- name: Check that the expected version answers
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ python_app_port }}/health"
+    return_content: true
+  register: python_app_health
+  until: >-
+    python_app_health.json is defined and
+    python_app_health.json.version == python_app_version
+  retries: 10
+  delay: 2
+
+- name: Check that the database is reachable
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ python_app_port }}/ready"

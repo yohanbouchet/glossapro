@@ -1,7 +1,7 @@
 # Fichier : .github/actionlint.yaml
 # Rôle : déclare « ubuntu-26.04 », une machine GitHub officielle que la
 #        version 1.7.12 d'actionlint ne connaît pas encore.
-# Utilisé par : le job « pipeline-code » de ci.yml.
+# Utilisé par : le job « workflow » de pipeline.yml.
 # À supprimer quand une version plus récente la connaîtra.
 self-hosted-runner:
   labels: [ubuntu-26.04]

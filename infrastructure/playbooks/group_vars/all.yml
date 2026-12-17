@@ -1,0 +1,12 @@
+---
+# Fichier : infrastructure/playbooks/group_vars/all.yml
+# Rôle : réglages communs à l'intégration et à la production.
+# Utilisé par : site.yml et deploy.yml.
+
+translation_database: translation
+translation_database_user: translation
+
+# Sécurité : le mot de passe n'est écrit nulle part dans Git. Il vient d'une
+# variable d'environnement, remplie par les secrets du pipeline.
+translation_database_password: >-
+  {{ lookup('ansible.builtin.env', 'TRANSLATION_DB_PASSWORD') }}

@@ -1,0 +1,7 @@
+---
+# Fichier : infrastructure/inventories/production/group_vars/all.yml
+# Rôle : réglages propres aux serveurs de production.
+# Utilisé par : les rôles, à la place de leurs valeurs par défaut.
+
+# Deux processus : l'un répond pendant que l'autre travaille.
+python_app_workers: 2

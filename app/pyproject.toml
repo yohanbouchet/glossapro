@@ -17,9 +17,16 @@ dependencies = [
 
 # Outils de développement : jamais installés sur les serveurs.
 [dependency-groups]
-dev = ["pytest>=9.2,<10", "pytest-cov>=7.1,<8", "ruff>=0.17,<0.18"]
+dev = [
+  "pytest>=9.2,<10",
+  "pytest-cov>=7.1,<8",
+  "requests>=2.34,<3", # appels HTTP des integration tests
+  "ruff>=0.17,<0.18",
+]
 # Scanner officiel de SonarSource : il envoie le code à SonarQube.
 quality = ["pysonar>=1.11,<2"]
+# Calcul de la version d'après les commits, et préparation du paquet.
+release = ["pip>=26", "python-semantic-release>=10.7,<11"]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
@@ -51,8 +58,15 @@ source = ["translation_service"]
 branch = true
 # Chemins relatifs : SonarQube lit le rapport depuis un autre dossier.
 relative_files = true
+# Réglages lus par gunicorn, vérifiés par les integration tests.
+omit = ["*/gunicorn_conf.py"]
 
 [tool.coverage.report]
 # 80 % : seuil du quality gate par défaut de SonarQube (« Sonar way »).
 fail_under = 80
 show_missing = true
+
+[tool.semantic_release]
+# « fix » donne un correctif (1.0.1), « feat » une version mineure (1.1.0),
+# « BREAKING CHANGE » une version majeure (2.0.0) ; « docs » et « ci » : rien.
+tag_format = "v{version}"

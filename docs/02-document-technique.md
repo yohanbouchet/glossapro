@@ -137,9 +137,10 @@ revient à créer son dépôt, appeler les modèles de pipeline et ajouter sa
 machine à l'inventaire.
 
 **Contrôles du dépôt `infrastructure`.** À chaque merge request :
-gitleaks (secrets), ansible-lint (bonnes pratiques), Trivy (erreurs de
-configuration), puis exécution à blanc sur l'intégration (`--check
---diff`), qui montre les changements sans les appliquer.
+gitleaks (secrets), ansible-lint (bonnes pratiques et réglages risqués),
+puis exécution à blanc sur l'intégration (`--check --diff`), qui montre
+les changements sans les appliquer. Trivy s'y ajoutera en J4 pour les
+fichiers d'OpenTofu ; il ne détecte rien dans nos fichiers Ansible.
 
 ### 2.4 Architecture cible
 

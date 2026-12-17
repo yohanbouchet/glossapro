@@ -1,0 +1,21 @@
+---
+# Fichier : infrastructure/roles/python_app/tasks/activate.yml
+# Rôle : met en service une version déjà installée. Sert pour une nouvelle
+#        version comme pour un rollback.
+# Utilisé par : main.yml et playbooks/deploy.yml.
+- name: Select the version
+  ansible.builtin.file:
+    src: "{{ python_app_release_dir }}"
+    dest: "{{ python_app_root }}/current"
+    state: link
+  notify: Restart the service
+
+- name: Start the service at each boot
+  ansible.builtin.systemd_service:
+    name: "{{ python_app_name }}"
+    enabled: true
+    daemon_reload: true
+
+# Redémarre maintenant, et pas à la fin : les smoke tests viennent ensuite.
+- name: Restart now if something changed
+  ansible.builtin.meta: flush_handlers

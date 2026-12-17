@@ -112,6 +112,7 @@ status=0
     -Dsonar.sources=src -Dsonar.tests=tests \
     -Dsonar.python.version=3.14 \
     -Dsonar.python.coverage.reportPaths=coverage.xml \
+    -Dsonar.coverage.exclusions=src/translation_service/gunicorn_conf.py \
     "-Dsonar.working.directory=$WORK_DIR/scanner" \
     -Dsonar.scm.disabled=true \
     -Dsonar.qualitygate.wait=true

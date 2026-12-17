@@ -1,0 +1,14 @@
+---
+# Fichier : infrastructure/roles/python_app/defaults/main.yml
+# Rôle : valeurs par défaut du rôle ; un playbook peut les remplacer.
+python_app_name: python-app
+python_app_port: 8080
+python_app_workers: 2
+# Réglages propres à l'application, secrets compris.
+python_app_environment: {}
+
+# Chaque version a son dossier ; « current » désigne celle en service.
+# Revenir en arrière consiste à changer ce raccourci.
+python_app_root: "/opt/{{ python_app_name }}"
+python_app_release_dir: "{{ python_app_root }}/releases/{{ python_app_version }}"
+python_app_environment_file: "/etc/{{ python_app_name }}.env"
