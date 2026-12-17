@@ -6,6 +6,7 @@ __pycache__/
 .coverage
 coverage.xml
 dist/
+infrastructure/collections/
 .scannerwork/
 
 # Secrets : jamais dans Git.
