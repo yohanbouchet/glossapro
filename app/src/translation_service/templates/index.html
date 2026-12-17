@@ -1,0 +1,81 @@
+{#
+  Fichier : app/src/translation_service/templates/index.html
+  Rôle : page web du service : chercher et enregistrer une traduction.
+         Aucun JavaScript : page légère, utilisable au clavier et avec un
+         lecteur d'écran.
+  Utilise : static/style.css.
+  Utilisé par : app.py, qui remplit les parties entre accolades. Sécurité :
+                Flask neutralise le HTML contenu dans ces textes.
+#}
+{% set languages = {
+  "de": "Allemand", "en": "Anglais", "es": "Espagnol", "fr": "Français"
+} %}
+
+{# Champs communs aux deux formulaires. Chaque champ a son étiquette, reliée
+   par « for » : c'est elle que le lecteur d'écran annonce. #}
+{% macro common_fields(form) %}
+  {% for name, label, default in [
+    ("source", "Langue de départ", "en"),
+    ("target", "Langue d'arrivée", "fr")
+  ] %}
+  <label for="{{ form }}-{{ name }}">{{ label }}</label>
+  <select id="{{ form }}-{{ name }}" name="{{ name }}">
+    {% for code, language in languages.items() %}
+    <option value="{{ code }}"{% if code == default %} selected{% endif %}>
+      {{- language -}}
+    </option>
+    {% endfor %}
+  </select>
+  {% endfor %}
+  <label for="{{ form }}-text">Texte d'origine</label>
+  <input id="{{ form }}-text" name="text" required maxlength="500">
+{% endmacro %}
+
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if search %}Résultat - {% endif %}Traductions GlossaPro</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Traductions</h1>
+
+    {% if search %}
+    <section aria-labelledby="result-title">
+      <h2 id="result-title">Résultat</h2>
+      {# « lang » : le lecteur d'écran prend la bonne prononciation. #}
+      {% if search.result %}
+      <p>
+        <span lang="{{ search.source }}">{{ search.text }}</span> :
+        <strong lang="{{ search.target }}">{{ search.result }}</strong>
+      </p>
+      {% else %}
+      <p>Aucune traduction connue pour ce texte.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="find-title">
+      <h2 id="find-title">Chercher une traduction</h2>
+      <form method="get" action="{{ url_for('show_page') }}">
+        {{ common_fields("find") }}
+        <button>Chercher</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="save-title">
+      <h2 id="save-title">Enregistrer une traduction</h2>
+      <form method="post" action="{{ url_for('save_from_page') }}">
+        {{ common_fields("save") }}
+        <label for="save-translation">Traduction</label>
+        <input id="save-translation" name="translation" required
+          maxlength="500">
+        <button>Enregistrer</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

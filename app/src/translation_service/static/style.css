@@ -1,0 +1,58 @@
+/*
+ * Fichier : app/src/translation_service/static/style.css
+ * Rôle : apparence de la page web. Contrastes élevés, texte agrandissable,
+ *        une seule colonne : lisible aussi sur un téléphone.
+ * Utilisé par : templates/index.html.
+ */
+body {
+  margin: 0;
+  background: #f9fafb;
+  color: #1f2937;
+  font: 1.125rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+section {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid #6b7280;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+label {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+input,
+select,
+button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #6b7280;
+  border-radius: 0.25rem;
+  font: inherit;
+}
+
+button {
+  margin-top: 1rem;
+  background: #1e40af;
+  color: #fff;
+}
+
+/* Contour épais : au clavier, on voit toujours où l'on se trouve. */
+:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}

@@ -1,13 +1,24 @@
-"""API HTTP du service de traduction.
+"""API HTTP et page web du service de traduction.
 
 Fichier : app/src/translation_service/app.py
-Rôle : reçoit les requêtes, vérifie les données, répond en JSON.
-Utilise : config.py (réglages) et repository.py (base de données).
+Rôle : reçoit les requêtes, vérifie les données, répond en JSON (API) ou
+       avec une page web.
+Utilise : config.py (réglages), repository.py (base de données),
+          templates/index.html (page web).
 Utilisé par : gunicorn sur les serveurs, pytest dans les tests.
 """
 
 import psycopg
-from flask import Flask, Response, jsonify, request
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from werkzeug.wrappers import Response as BaseResponse
 
 from translation_service import __version__
 from translation_service.config import load_database_url
@@ -16,6 +27,12 @@ from translation_service.repository import TranslationRepository
 LANGUAGES = {"de", "en", "es", "fr"}
 MAX_TEXT_LENGTH = 500
 MAX_REQUEST_BYTES = 10_000
+# Sécurité : le navigateur n'accepte que notre feuille de style et nos
+# formulaires. Un script ajouté par un attaquant ne s'exécuterait pas.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; style-src 'self'; form-action 'self';"
+    " base-uri 'none'; frame-ancestors 'none'"
+)
 
 
 class InvalidRequestError(ValueError):
@@ -46,8 +63,8 @@ def create_app(repository: TranslationRepository | None = None) -> Flask:
     Les tests passent un faux dépôt de données ; en production, le vrai
     est créé ici à partir des réglages du serveur.
     """
-    # CSRF : une attaque qui profite du cookie de session d'un visiteur. Cette
-    # API interne n'a ni cookie ni session : l'alerte ne s'applique pas.
+    # CSRF : une attaque qui profite du cookie de session d'un visiteur. Ce
+    # service interne n'a ni cookie ni session : l'alerte ne s'applique pas.
     app = Flask(__name__)  # NOSONAR
     # Sécurité : une requête trop grosse est refusée (code 413).
     app.config["MAX_CONTENT_LENGTH"] = MAX_REQUEST_BYTES
@@ -86,6 +103,45 @@ def create_app(repository: TranslationRepository | None = None) -> Flask:
         result = read_field(data, "translation")
         store.save(source, target, text, result)
         return jsonify(status="saved"), 201
+
+    @app.get("/")
+    def show_page() -> str:
+        """Page web : les formulaires et, après une recherche, le résultat."""
+        data = request.args.to_dict()
+        if not data:
+            return render_template("index.html")
+        source = read_language(data, "source")
+        target = read_language(data, "target")
+        text = read_field(data, "text")
+        search = {
+            "source": source,
+            "target": target,
+            "text": text,
+            "result": store.find(source, target, text),
+        }
+        return render_template("index.html", search=search)
+
+    @app.post("/")
+    def save_from_page() -> BaseResponse:
+        """Enregistre depuis la page, puis affiche le résultat.
+
+        Code 303 : le navigateur ouvre une nouvelle page ; la recharger ne
+        renvoie donc pas le formulaire une deuxième fois.
+        """
+        data = request.form.to_dict()
+        source = read_language(data, "source")
+        target = read_language(data, "target")
+        text = read_field(data, "text")
+        store.save(source, target, text, read_field(data, "translation"))
+        page = url_for("show_page", source=source, target=target, text=text)
+        return redirect(page, code=303)
+
+    @app.after_request
+    def add_security_headers(response: Response) -> Response:
+        """Ajoute les protections du navigateur à chaque réponse."""
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     @app.errorhandler(InvalidRequestError)
     def invalid_request(error: InvalidRequestError) -> tuple[Response, int]:
