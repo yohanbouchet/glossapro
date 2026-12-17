@@ -752,7 +752,7 @@ blanc planifiée, puis corrigée.
 
 | Donnée | Durée proposée | Pourquoi |
 |---|---|---|
-| Logs de sécurité : connexions, droits, secrets, releases, pare-feu | 12 mois, dont les 3 derniers consultables tout de suite | L'ANSSI demande au moins un an (mesure 36) ; la CNIL conseille entre six mois et un an ([journalisation](https://www.cnil.fr/fr/securite-tracer-les-operations)). 12 mois respecte les deux |
+| Logs de sécurité : connexions, droits, secrets, releases, pare-feu | 12 mois, dont les 3 derniers consultables tout de suite | L'ANSSI demande au moins un an (mesure 36) ; la CNIL conseille entre six mois et un an ([journalisation](https://www.cnil.fr/fr/securite-tracer-les-operations)). Une durée de 12 mois respecte les deux |
 | Logs techniques des applications | 31 jours | Diagnostic ; couvre la période des SLO |
 | Métriques | 13 mois | Comparer un mois à celui de l'année précédente ; aucune obligation légale |
 | Backups en ligne | 31 jours, à valider par la direction | Revenir avant une erreur découverte tard |

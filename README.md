@@ -120,7 +120,9 @@ sont prévues pour Linux, macOS ou WSL.
      psql --username postgres --dbname translation < database/schema.sql
    ```
 
-   Le mot de passe `local` ne sert que sur votre poste.
+   Le mot de passe `local` ne sert que sur votre poste. Si Docker répond que
+   le nom `translation-db` est déjà pris, supprimer l'ancienne base (étape 7),
+   puis recommencer cette étape.
 
 4. Démarrer le service. Il occupe ce terminal ; `Ctrl+C` l'arrête.
 
@@ -283,7 +285,7 @@ app/                             le service
 infrastructure/                  les serveurs, décrits avec Ansible
 ├── inventories/                 liste des serveurs, un dossier par environnement
 ├── playbooks/                   site (préparer), deploy (installer),
-│                                restore_test (vérifier les sauvegardes)
+│                                restore_test (vérifier les backups)
 └── roles/                       postgresql et python_app
 scripts/                         étapes longues du pipeline, lançables en local
 docs/                            rapport d'analyse, document technique,
@@ -322,7 +324,7 @@ SonarQube permanent. Seul le fichier du pipeline est à traduire.
 | Tableaux de résultats sur la page de l'exécution | [Rapports de tests](https://docs.gitlab.com/ci/testing/unit_test_reports/) de GitLab, avec l'option `--junitxml` de pytest |
 
 Un exemple de `.gitlab-ci.yml` se trouve dans le
-[document technique](docs/02-document-technique.md), annexe C.
+[document technique](docs/02-document-technique.md), annexe C.3.
 
 ## 8. Limites de cette démonstration
 
@@ -333,10 +335,14 @@ Un exemple de `.gitlab-ci.yml` se trouve dans le
   propres outils.
 - **Un outil ne suffit pas pour l'accessibilité.** axe-core trouve une
   partie des défauts seulement ; un audit humain reste nécessaire.
-- **Pas de test de charge.** Une machine jetable ne dit rien des vrais
-  serveurs. Il est prévu pour GlossaPro au jalon J3.
-- **La sauvegarde est simple** : une copie avant chaque installation.
-  GlossaPro aura en plus des sauvegardes continues, sur un autre serveur.
+- **La page n'a pas de connexion.** Toute personne qui atteint le service peut
+  lire et écrire des traductions. Il n'est donc ouvert que sur la machine
+  elle-même. Un vrai service doit d'abord vérifier le compte et les droits de
+  chaque client.
+- **Pas de load test** (test de charge). Une machine jetable ne dit rien des
+  vrais serveurs. Il est prévu pour GlossaPro au jalon J3.
+- **Le backup est simple** : une copie avant chaque installation. GlossaPro aura
+  en plus des backups continus, sur un autre serveur.
 
 ## 9. Les documents du projet
 
