@@ -54,3 +54,13 @@
     objs: TABLES
     privs: SELECT,INSERT,UPDATE
     roles: "{{ postgresql_app_user }}"
+
+# Une sauvegarde contient toutes les données : seul le compte de PostgreSQL
+# peut ouvrir ce dossier.
+- name: Create the folder of the backups
+  ansible.builtin.file:
+    path: "{{ postgresql_backup_dir }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0700"

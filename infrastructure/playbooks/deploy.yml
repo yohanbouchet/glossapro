@@ -1,7 +1,8 @@
 ---
 # Fichier : infrastructure/playbooks/deploy.yml
-# Rôle : installe une version du service, la vérifie (smoke tests), et remet
-#        la version précédente si la vérification échoue (rollback).
+# Rôle : sauvegarde la base, installe une version du service, la vérifie
+#        (smoke tests), et remet la version précédente si la vérification
+#        échoue (rollback).
 # Utilise : le rôle python_app et le paquet de scripts/build-package.sh.
 # Utilisé par : les jobs « integration » et « production ».
 # Exemple : ansible-playbook -i inventories/integration playbooks/deploy.yml
@@ -11,6 +12,30 @@
   become: true
   become_user: postgres
   tasks:
+    # Le rollback remet l'ancien programme, jamais l'ancienne base : cette
+    # sauvegarde est le seul moyen de retrouver les données d'avant.
+    - name: Save the database before changing it
+      community.postgresql.postgresql_db:
+        name: "{{ translation_database }}"
+        state: dump
+        # « .pgc » : format compressé de PostgreSQL, lu par pg_restore.
+        target: "{{ translation_backup_dir }}/{{ now(utc=true).strftime('%Y%m%dT%H%M%SZ') }}.pgc"
+
+    - name: List the backups that are too old
+      ansible.builtin.find:
+        paths: "{{ translation_backup_dir }}"
+        patterns: "*.pgc"
+        age: "{{ translation_backup_retention_days }}d"
+      register: old_backups
+
+    - name: Delete them
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ old_backups.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+
     - name: Read the schema from the package
       ansible.builtin.command:
         argv:

@@ -1,10 +1,16 @@
 ---
 # Fichier : infrastructure/playbooks/group_vars/all.yml
 # Rôle : réglages communs à l'intégration et à la production.
-# Utilisé par : site.yml et deploy.yml.
+# Utilisé par : site.yml, deploy.yml et restore_test.yml.
 
 translation_database: translation
 translation_database_user: translation
+
+# Sauvegardes faites avant chaque installation, gardées 31 jours (document
+# technique, annexe B). Chez GlossaPro, pgBackRest sauvegarde en plus la
+# base en continu, vers un autre serveur.
+translation_backup_dir: /var/backups/translation
+translation_backup_retention_days: 31
 
 # Sécurité : le mot de passe n'est écrit nulle part dans Git. Il vient d'une
 # variable d'environnement, remplie par les secrets du pipeline.

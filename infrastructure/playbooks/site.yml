@@ -14,3 +14,4 @@
         postgresql_database: "{{ translation_database }}"
         postgresql_app_user: "{{ translation_database_user }}"
         postgresql_app_password: "{{ translation_database_password }}"
+        postgresql_backup_dir: "{{ translation_backup_dir }}"

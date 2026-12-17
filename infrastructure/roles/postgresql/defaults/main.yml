@@ -6,5 +6,6 @@
 postgresql_version: 18
 postgresql_database: app
 postgresql_app_user: app
+postgresql_backup_dir: /var/backups/postgresql
 # Vide : le rôle refuse de continuer sans vrai mot de passe.
 postgresql_app_password: ""

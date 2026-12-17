@@ -2,6 +2,8 @@
 # Rôle : le pipeline complet, du code à la production.
 #        Pull request : contrôles, build et essai en intégration (jobs 1 à 8).
 #        Main branch : les mêmes, puis publication et production (9 et 10).
+#        Chaque lundi : les contrôles, et un scan de la version en
+#        production (11).
 # Utilise : app/ (le service), scripts/ et infrastructure/ (Ansible).
 # Utilisé par : GitHub Actions.
 name: pipeline
@@ -10,6 +12,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Chaque lundi à 6 h 17 (UTC) : de nouvelles failles sont publiées même
+  # quand le code ne change pas. Minute « 17 » : GitHub est chargé à l'heure
+  # pile et peut prendre du retard.
+  schedule:
+    - cron: "17 6 * * 1"
+  # Même exécution, lancée à la main : onglet Actions, « Run workflow ».
+  workflow_dispatch:
 
 # Moindre privilège : aucun droit par défaut ; chaque job demande les siens.
 permissions: {}
@@ -215,15 +224,16 @@ jobs:
         with:
           version: "0.13.14"
           enable-cache: false
-      # Pull request : numéro d'essai. Main branch : fix = correctif,
-      # feat = version mineure ; s'il n'y a rien à publier, release = false.
+      # Après une fusion : fix = correctif, feat = version mineure ; s'il n'y
+      # a rien à publier, release = false. Dans les autres cas : numéro
+      # d'essai 0.0.0, jamais publié.
       - name: Choose the version
         id: version
         working-directory: app
         run: |
           version="0.0.0"
           release="false"
-          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             version="$(uv run --locked --only-group release \
               semantic-release --noop version --print)"
             if [[ -z "$(git tag --list "v$version")" ]]; then
@@ -233,19 +243,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "Version $version, release: $release" >> "$GITHUB_STEP_SUMMARY"
-      - name: Build the package
+      - name: Build the package and the list of its components (SBOM)
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: ./scripts/build-package.sh "$VERSION"
-      # SBOM : liste des composants de cette version. Quand une faille est
-      # publiée, elle dit aussitôt si la version est touchée.
-      - name: List the components of the package (SBOM)
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: >-
-          docker run --rm --volume "$PWD/app:/app:ro" "$TRIVY_IMAGE"
-          filesystem --quiet --format cyclonedx /app
-          > "dist/translation-service-$VERSION.cdx.json"
       - name: Keep the package for the next jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -316,6 +317,11 @@ jobs:
         run: >-
           ./scripts/rollback-test.sh
           "dist/translation-service-$EXPECTED_VERSION.tar.gz"
+      - name: Prove that the backup can be restored
+        working-directory: infrastructure
+        run: >-
+          uv run --no-sync ansible-playbook
+          --inventory inventories/integration playbooks/restore_test.yml
       - name: Show the logs of the service
         if: failure()
         run: sudo journalctl --unit translation-service --no-pager --lines 50
@@ -442,3 +448,30 @@ jobs:
           gh release edit "v$VERSION" --prerelease=false --latest
           echo "Production: ${PREVIOUS:-none} → $VERSION" \
             >> "$GITHUB_STEP_SUMMARY"
+
+  # 11. Chaque semaine : une faille publiée APRÈS la release touche-t-elle la
+  #     version en production ? La SBOM suffit pour répondre.
+  production-scan:
+    name: production-scan (Trivy)
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Sans numéro demandé, GitHub donne la dernière version hors
+      # pre-release : celle qui est en production.
+      - name: Download the component list of the version in production
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release download --pattern "*.cdx.json" --output sbom.cdx.json
+      - name: Search for new vulnerabilities
+        run: |
+          docker run --rm --volume "$PWD:/sbom:ro" "$TRIVY_IMAGE" \
+            sbom --quiet /sbom/sbom.cdx.json
+          docker run --rm --volume "$PWD:/sbom:ro" "$TRIVY_IMAGE" \
+            sbom --quiet --severity CRITICAL --ignore-unfixed --exit-code 1 \
+            /sbom/sbom.cdx.json
