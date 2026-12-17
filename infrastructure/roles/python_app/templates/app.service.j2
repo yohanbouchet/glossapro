@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+# Modèle : infrastructure/roles/python_app/templates/app.service.j2
+# Rôle : dit à systemd comment lancer le service et le relancer s'il tombe.
+[Unit]
+Description={{ python_app_name }}
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User={{ python_app_name }}
+EnvironmentFile={{ python_app_environment_file }}
+ExecStart={{ python_app_root }}/current/venv/bin/gunicorn --config python:translation_service.gunicorn_conf
+Restart=on-failure
+RestartSec=2
+
+# Sécurité : si le service était piraté, il ne pourrait ni devenir
+# administrateur, ni écrire sur le disque, ni lire les dossiers personnels.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

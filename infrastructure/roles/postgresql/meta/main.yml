@@ -1,0 +1,12 @@
+---
+# Fichier : infrastructure/roles/postgresql/meta/main.yml
+# Rôle : fiche d'identité du rôle, lue par Ansible et ansible-lint.
+galaxy_info:
+  author: GlossaPro platform team
+  description: Install PostgreSQL with one database and one limited account
+  license: proprietary
+  min_ansible_version: "2.22"
+  platforms:
+    - name: Ubuntu
+      versions: [resolute]
+dependencies: []

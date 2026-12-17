@@ -1,0 +1,79 @@
+---
+# Fichier : infrastructure/roles/python_app/tasks/main.yml
+# Rôle : installe une version d'un service Python, puis la met en service.
+# Utilise : le paquet (archive), le modèle templates/app.service.j2.
+# Utilisé par : playbooks/deploy.yml.
+- name: Install the Python tools
+  ansible.builtin.apt:
+    name:
+      - python3-venv
+      - python3-packaging # utilisé par le module « pip » d'Ansible
+    update_cache: true
+    cache_valid_time: 3600
+
+# Compte sans mot de passe ni connexion possible, réservé au service.
+- name: Create the account of the service
+  ansible.builtin.user:
+    name: "{{ python_app_name }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Create the folder of this version
+  ansible.builtin.file:
+    path: "{{ python_app_release_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the package
+  ansible.builtin.unarchive:
+    src: "{{ python_app_package }}"
+    dest: "{{ python_app_release_dir }}"
+    owner: root
+    group: root
+    mode: u=rwX,go=rX
+
+# --no-index : rien n'est téléchargé, tout vient du paquet testé.
+# --require-hashes : une bibliothèque modifiée est refusée.
+- name: Install the dependencies
+  ansible.builtin.pip:
+    requirements: "{{ python_app_release_dir }}/requirements.txt"
+    virtualenv: "{{ python_app_release_dir }}/venv"
+    virtualenv_command: /usr/bin/python3 -m venv
+    extra_args: >-
+      --no-index --require-hashes
+      --find-links {{ python_app_release_dir }}/wheels
+
+- name: Install the service
+  ansible.builtin.pip:
+    name: "{{ python_app_name }}"
+    virtualenv: "{{ python_app_release_dir }}/venv"
+    extra_args: >-
+      --no-index --no-deps
+      --find-links {{ python_app_release_dir }}/wheels
+
+# Sécurité : fichier lisible par root seul ; systemd le lit au démarrage et
+# donne les valeurs au service. « no_log » les cache dans les logs.
+- name: Write the settings of the service
+  ansible.builtin.template:
+    src: environment.j2
+    dest: "{{ python_app_environment_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart the service
+
+- name: Describe the service to systemd
+  ansible.builtin.template:
+    src: app.service.j2
+    dest: "/etc/systemd/system/{{ python_app_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart the service
+
+- name: Put this version in service
+  ansible.builtin.include_tasks: activate.yml

@@ -1,0 +1,7 @@
+---
+# Fichier : infrastructure/requirements.yml
+# Rôle : collections Ansible (modules en plus), avec leur version fixée.
+# Utilisé par : « ansible-galaxy collection install -r requirements.yml ».
+collections:
+  - name: community.postgresql
+    version: 5.1.5

@@ -1,0 +1,88 @@
+---
+# Fichier : infrastructure/playbooks/deploy.yml
+# Rôle : installe une version du service, la vérifie (smoke tests), et remet
+#        la version précédente si la vérification échoue (rollback).
+# Utilise : le rôle python_app et le paquet de scripts/build-package.sh.
+# Utilisé par : les jobs « integration » et « production ».
+# Exemple : ansible-playbook -i inventories/integration playbooks/deploy.yml
+#             -e translation_version=1.2.0 -e translation_package=/chemin
+- name: Update the database schema
+  hosts: database
+  become: true
+  become_user: postgres
+  tasks:
+    - name: Read the schema from the package
+      ansible.builtin.command:
+        argv:
+          - tar
+          - --extract
+          - --gzip
+          - --to-stdout
+          - --file={{ translation_package }}
+          - ./schema.sql
+      delegate_to: localhost
+      become: false
+      register: schema
+      changed_when: false
+
+    - name: Apply the schema
+      community.postgresql.postgresql_query:
+        login_db: "{{ translation_database }}"
+        query: "{{ schema.stdout }}"
+
+- name: Install the translation service
+  hosts: translation
+  become: true
+  vars:
+    python_app_name: translation-service
+    python_app_package: "{{ translation_package }}"
+    python_app_environment:
+      DATABASE_URL: >-
+        postgresql://{{ translation_database_user }}:{{
+        translation_database_password | urlencode }}@127.0.0.1/{{
+        translation_database }}
+  tasks:
+    - name: Find the version in service
+      ansible.builtin.include_role:
+        name: python_app
+        tasks_from: find_current
+
+    - name: Install, or go back to the previous version
+      block:
+        - name: Install the new version
+          ansible.builtin.include_role:
+            name: python_app
+          vars:
+            python_app_version: "{{ translation_version }}"
+
+        - name: Run the smoke tests
+          ansible.builtin.include_role:
+            name: python_app
+            tasks_from: smoke_test
+          vars:
+            python_app_version: "{{ translation_version }}"
+
+      rescue:
+        - name: Put the previous version back
+          ansible.builtin.include_role:
+            name: python_app
+            tasks_from: activate
+          vars:
+            python_app_version: "{{ python_app_current_version }}"
+          when: python_app_current_version != ""
+
+        - name: Check the previous version
+          ansible.builtin.include_role:
+            name: python_app
+            tasks_from: smoke_test
+          vars:
+            python_app_version: "{{ python_app_current_version }}"
+          when: python_app_current_version != ""
+
+        # Le rollback a protégé les utilisateurs, mais la release a échoué :
+        # le pipeline doit rester rouge pour que l'équipe cherche la cause.
+        - name: Report the failed release
+          ansible.builtin.fail:
+            msg: >-
+              Version {{ translation_version }} failed. In service:
+              {{ python_app_current_version | default('none', true) }}.

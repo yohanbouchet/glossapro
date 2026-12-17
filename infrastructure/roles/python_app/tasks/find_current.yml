@@ -1,0 +1,14 @@
+---
+# Fichier : infrastructure/roles/python_app/tasks/find_current.yml
+# Rôle : lit la version en service, pour pouvoir y revenir.
+# Utilisé par : playbooks/deploy.yml, avant toute modification.
+- name: Read the current version
+  ansible.builtin.stat:
+    path: "{{ python_app_root }}/current"
+  register: python_app_current
+
+# Vide à la toute première installation.
+- name: Remember the current version
+  ansible.builtin.set_fact:
+    python_app_current_version: >-
+      {{ (python_app_current.stat.lnk_source | default('')) | basename }}

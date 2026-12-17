@@ -1,0 +1,16 @@
+---
+# Fichier : infrastructure/playbooks/site.yml
+# Rôle : prépare les serveurs (base de données et compte de l'application).
+#        Peut être relancé sans risque : si tout est en place, rien ne change.
+# Utilise : le rôle postgresql.
+# Utilisé par : les jobs « integration » et « production », avant deploy.yml.
+# Exemple : ansible-playbook -i inventories/integration playbooks/site.yml
+- name: Configure the database server
+  hosts: database
+  become: true
+  roles:
+    - role: postgresql
+      vars:
+        postgresql_database: "{{ translation_database }}"
+        postgresql_app_user: "{{ translation_database_user }}"
+        postgresql_app_password: "{{ translation_database_password }}"

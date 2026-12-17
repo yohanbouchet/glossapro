@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+LISTEN_ADDRESS="127.0.0.1:{{ python_app_port }}"
+WORKERS="{{ python_app_workers }}"
+{% for name, value in python_app_environment.items() %}
+{{ name }}="{{ value }}"
+{% endfor %}

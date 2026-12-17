@@ -1,0 +1,10 @@
+---
+# Fichier : infrastructure/roles/postgresql/defaults/main.yml
+# Rôle : valeurs par défaut du rôle ; un playbook peut les remplacer.
+
+# Version visée dans le rapport d'analyse, maintenue jusqu'en novembre 2030.
+postgresql_version: 18
+postgresql_database: app
+postgresql_app_user: app
+# Vide : le rôle refuse de continuer sans vrai mot de passe.
+postgresql_app_password: ""

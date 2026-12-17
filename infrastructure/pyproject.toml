@@ -1,0 +1,15 @@
+# Fichier : infrastructure/pyproject.toml
+# Rôle : fixe la version d'Ansible et de son outil de contrôle. Le poste
+#        d'un développeur et le pipeline utilisent ainsi les mêmes.
+# Utilisé par : uv (« uv run ansible-playbook ... »).
+
+[project]
+name = "infrastructure"
+version = "0.0.0"
+requires-python = ">=3.14,<3.15"
+dependencies = ["ansible-core>=2.22,<2.23", "ansible-lint>=26.11,<27"]
+
+[tool.uv]
+# Ce dossier contient des fichiers Ansible, pas un programme à construire.
+package = false
+exclude-newer = "7 days"
