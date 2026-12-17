@@ -142,6 +142,13 @@ puis exécution à blanc sur l'intégration (`--check --diff`), qui montre
 les changements sans les appliquer. Trivy s'y ajoutera en J4 pour les
 fichiers d'OpenTofu ; il ne détecte rien dans nos fichiers Ansible.
 
+**Test des rôles partagés.** À partir de J2, chaque rôle est aussi essayé
+seul avec [Molecule](https://github.com/ansible/molecule) (licence MIT,
+maintenu par le projet Ansible) : il crée une machine jetable, applique le rôle,
+le relance pour vérifier qu'il est idempotent, puis supprime la machine.
+C'est utile ici, car une dizaine de rôles servent à plusieurs
+applications : une erreur dans l'un d'eux les toucherait toutes.
+
 ### 2.4 Architecture cible
 
 Le schéma reprend la représentation de la cartographie actuelle (rapport,
@@ -356,6 +363,13 @@ pratique, ce sont les runners qui viennent les chercher.
 **Pipeline planifié**, chaque nuit ou chaque semaine : nouvelles failles
 dans les versions déjà livrées (Trivy), secrets dans tout l'historique
 (gitleaks), propositions de mise à jour (Renovate) et test de restore.
+
+**Ce pipeline existe déjà en version réduite.** Le démonstrateur livré
+avec ce document l'applique à un petit service Python et à sa base
+PostgreSQL, sur GitHub Actions. Ses integration tests installent le paquet
+avec Ansible, puis vérifient que le service, la base et la configuration
+fonctionnent ensemble. L'annexe C donne les résultats, des extraits et un
+exemple pour GitLab.
 
 **Deux limites des éditions gratuites, prises en compte :**
 
@@ -1025,3 +1039,130 @@ Les CIS Controls sont publiés par le
 PCI DSS par le
 [PCI Security Standards Council](https://www.pcisecuritystandards.org/document_library/).
 Sources consultées le 15/12/2026.
+
+### Annexe C. Démonstrateur, extraits et exemple de pipeline
+
+#### C.1 Ce que le démonstrateur prouve
+
+Le code est dans ce dépôt ; le [README](../README.md) explique comment
+l'utiliser. Le service imite le moteur de traduction (GSF-BACK-002), avec
+sa base PostgreSQL.
+
+| Règle de ce document | Comment elle est vérifiée | Où |
+|---|---|---|
+| Un seul build (3.1) | Le paquet testé en intégration est celui installé en production ; son empreinte SHA-256 est contrôlée | Jobs `build`, `integration`, `production` |
+| Mêmes rôles partout (2.2) | Deux inventaires, les mêmes playbooks | `infrastructure/inventories/` |
+| Idempotence (2.1) | `site.yml` est lancé deux fois : la seconde ne doit rien changer | Job `integration` |
+| Les composants fonctionnent ensemble (3.3) | 6 integration tests : bonne version installée, base joignable, textes enregistrés puis relus à l'identique (accents et tentative d'injection SQL compris), texte inconnu signalé | `app/tests/integration/` |
+| Rollback automatique (5.6) | Une version défectueuse est installée exprès : la précédente doit revenir, avec ses données | `scripts/rollback-test.sh` |
+| Backup avant chaque migration, restore testé (3.5 et 5.6) | Le dernier backup est restauré dans une base temporaire, puis relu | `restore_test.yml` |
+| Une personne décide de la production (3.1) | Le job attend une approbation | Job `production` |
+| Nouvelles failles dans les versions livrées (3.3) | Chaque lundi, la SBOM de la version en production est analysée | Job `production-scan` |
+
+Trois différences avec la cible, liées au cadre de la démonstration : les
+serveurs sont des machines jetables, SonarQube est recréé à chaque
+exécution, et Dependabot, intégré à GitHub, remplace Renovate.
+
+#### C.2 Extrait : installer, ou revenir à la version précédente
+
+Extrait de `infrastructure/playbooks/deploy.yml`. Si une tâche du `block`
+échoue, Ansible exécute le `rescue`.
+
+```yaml
+- name: Install, or go back to the previous version
+  block:
+    - name: Install the new version
+      ansible.builtin.include_role:
+        name: python_app
+      vars:
+        python_app_version: "{{ translation_version }}"
+    - name: Run the smoke tests
+      ansible.builtin.include_role:
+        name: python_app
+        tasks_from: smoke_test
+      vars:
+        python_app_version: "{{ translation_version }}"
+  rescue:
+    - name: Put the previous version back
+      ansible.builtin.include_role:
+        name: python_app
+        tasks_from: activate
+      vars:
+        python_app_version: "{{ python_app_current_version }}"
+      when: python_app_current_version != ""
+```
+
+Le fichier complet vérifie ensuite la version remise, puis laisse le job
+en échec : l'équipe doit chercher la cause.
+
+#### C.3 Exemple pour GitLab : du paquet à la production
+
+Cet exemple reprend les scripts et les playbooks du démonstrateur. Il
+respecte le [schéma officiel](https://docs.gitlab.com/ci/yaml/) de GitLab,
+mais n'a pas encore été exécuté : ce sera fait en J2, avec le pilote. Les
+contrôles de la section 3.3 viendront des modèles de `ci-components`.
+
+```yaml
+stages: [build, integration, production]
+
+# Une exécution par merge request, puis une après la fusion.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+variables:
+  VERSION: "0.0.0" # en J2 : calculée d'après les commits
+
+build:
+  stage: build
+  tags: [build] # runner INT-RUN
+  script:
+    - ./scripts/build-package.sh "$VERSION"
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
+
+# Modèle commun : seul l'environnement change. Le mot de passe de la base
+# vient d'une variable protégée et masquée, TRANSLATION_DB_PASSWORD.
+.deploy:
+  tags: [ansible] # runner protégé INT-ANS
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cd infrastructure
+    - uv sync --locked
+    - uv run --no-sync ansible-galaxy collection install
+      --requirements-file requirements.yml
+    - uv run --no-sync ansible-playbook
+      --inventory "inventories/$CI_ENVIRONMENT_NAME" playbooks/deploy.yml
+      --extra-vars "translation_version=$VERSION"
+      --extra-vars "translation_package=$CI_PROJECT_DIR/dist/translation-service-$VERSION.tar.gz"
+
+integration:
+  extends: .deploy
+  stage: integration
+  environment:
+    name: integration
+
+production:
+  extends: .deploy
+  stage: production
+  environment:
+    name: production
+  resource_group: production # une seule mise à jour à la fois
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual # une personne autorisée à fusionner la déclenche
+```
+
+#### C.4 Références techniques
+
+| Sujet | Documentation officielle |
+|---|---|
+| Pipeline GitLab | [Syntaxe de `.gitlab-ci.yml`](https://docs.gitlab.com/ci/yaml/), [CI/CD components](https://docs.gitlab.com/ci/components/) |
+| Pipeline du démonstrateur | [GitHub Actions](https://docs.github.com/en/actions) |
+| Ansible | [Blocs et gestion des erreurs](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html), [ansible-lint](https://docs.ansible.com/projects/lint/) |
+| Backup et restore | [PostgreSQL, `pg_dump`](https://www.postgresql.org/docs/18/app-pgdump.html) |
+| Versions et commits | [SemVer](https://semver.org/lang/fr/), [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) |
+| SBOM | [CycloneDX](https://cyclonedx.org/) |

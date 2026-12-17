@@ -511,9 +511,9 @@ ses données vers les backups.
 | Monitoring | Voir une panne avant les clients | « Limité », sans dashboard centralisé | Métriques, logs et alertes centralisés |
 | Backups | Retrouver les données après un incident | Aucun décrit | Automatiques, dont une copie hors ligne |
 
-Un pipeline de démonstration sur GitHub Actions, avec les mêmes
-contrôles, accompagnera cette proposition ; son README expliquera
-comment le transposer dans GitLab CI.
+Un pipeline de démonstration sur GitHub Actions accompagne cette
+proposition ; son [README](../README.md) explique comment le transposer
+dans GitLab CI.
 
 ### 4.4 Approche itérative : jalons et cycles de feedback
 
