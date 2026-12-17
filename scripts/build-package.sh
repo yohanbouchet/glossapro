@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fichier : scripts/build-package.sh
 # Rôle : fabrique le paquet installé sur les serveurs : le service, TOUTES
-#        ses dépendances et le schéma de la base, dans une seule archive.
+#        ses dépendances et le schéma de la base, dans une seule archive ;
+#        et, à côté, son empreinte et la liste de ses composants (SBOM).
 # Utilise : uv, et le code de app/.
 # Utilisé par : le job « build » du pipeline ; lancement local possible.
 # Exemple : ./scripts/build-package.sh 1.2.0
@@ -25,7 +26,7 @@ mkdir -p "$PACKAGE_DIR" "$ROOT/dist"
 # On travaille sur une copie : écrire la version ne modifie pas le dépôt.
 cp -r "$ROOT/app" "$WORK_DIR/app"
 cd "$WORK_DIR/app"
-uv version --quiet --frozen "$VERSION"
+uv version --quiet --no-sync "$VERSION"
 uv build --quiet --wheel --no-create-gitignore \
   --out-dir "$PACKAGE_DIR/wheels"
 
@@ -42,6 +43,11 @@ uv run --quiet --frozen --only-group release pip download --quiet \
   --requirement "$PACKAGE_DIR/requirements.txt" \
   --dest "$PACKAGE_DIR/wheels"
 cp database/schema.sql "$PACKAGE_DIR/"
+
+# SBOM : liste des composants de cette version. Quand une faille est publiée,
+# elle dit aussitôt si la version en production est touchée.
+uv export --quiet --frozen --no-dev --format cyclonedx1.5 \
+  --output-file "$ROOT/dist/$NAME-$VERSION.cdx.json" >/dev/null
 
 cd "$ROOT/dist"
 tar --create --gzip --file "$NAME-$VERSION.tar.gz" \
