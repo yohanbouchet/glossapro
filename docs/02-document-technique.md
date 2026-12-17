@@ -356,6 +356,7 @@ pratique, ce sont les runners qui viennent les chercher.
 | Publication du paquet et du SBOM | Registry de GitLab, Trivy | Oui |
 | Deployment en intégration | Ansible | Oui |
 | Integration tests | Tests d'API | Oui |
+| Parcours d'un utilisateur dans un navigateur | Playwright (licence Apache-2.0) | Oui |
 | Accessibilité | axe-core | Oui, pour les nouvelles erreurs |
 | Release en production | Ansible, après un déclenchement manuel | Oui |
 | Smoke tests, retour arrière si échec | Ansible | Oui |
@@ -365,10 +366,10 @@ dans les versions déjà livrées (Trivy), secrets dans tout l'historique
 (gitleaks), propositions de mise à jour (Renovate) et test de restore.
 
 **Ce pipeline existe déjà en version réduite.** Le démonstrateur livré
-avec ce document l'applique à un petit service Python et à sa base
-PostgreSQL, sur GitHub Actions. Ses integration tests installent le paquet
-avec Ansible, puis vérifient que le service, la base et la configuration
-fonctionnent ensemble. L'annexe C donne les résultats, des extraits et un
+avec ce document l'applique à un petit service Python, à sa page web et à
+sa base PostgreSQL, sur GitHub Actions. Le paquet est installé avec
+Ansible, puis les integration tests vérifient que le service, la base et la
+configuration fonctionnent ensemble. L'annexe C donne les résultats, des extraits et un
 exemple pour GitLab.
 
 **Deux limites des éditions gratuites, prises en compte :**
@@ -1054,6 +1055,8 @@ sa base PostgreSQL.
 | Mêmes rôles partout (2.2) | Deux inventaires, les mêmes playbooks | `infrastructure/inventories/` |
 | Idempotence (2.1) | `site.yml` est lancé deux fois : la seconde ne doit rien changer | Job `integration` |
 | Les composants fonctionnent ensemble (3.3) | 6 integration tests : bonne version installée, base joignable, textes enregistrés puis relus à l'identique (accents et tentative d'injection SQL compris), texte inconnu signalé | `app/tests/integration/` |
+| Parcours d'un utilisateur (3.3) | 4 tests dans Chrome : enregistrer puis chercher, texte inconnu, utilisation au clavier seul, HTML affiché sans être exécuté | `app/tests/e2e/` |
+| Accessibilité (3.3) | axe-core analyse 2 pages ; une seule erreur bloque la fusion. Il ne trouve qu'une partie des défauts : l'audit RGAA reste nécessaire | `app/tests/e2e/` |
 | Rollback automatique (5.6) | Une version défectueuse est installée exprès : la précédente doit revenir, avec ses données | `scripts/rollback-test.sh` |
 | Backup avant chaque migration, restore testé (3.5 et 5.6) | Le dernier backup est restauré dans une base temporaire, puis relu | `restore_test.yml` |
 | Une personne décide de la production (3.1) | Le job attend une approbation | Job `production` |
@@ -1164,5 +1167,6 @@ production:
 | Pipeline du démonstrateur | [GitHub Actions](https://docs.github.com/en/actions) |
 | Ansible | [Blocs et gestion des erreurs](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html), [ansible-lint](https://docs.ansible.com/projects/lint/) |
 | Backup et restore | [PostgreSQL, `pg_dump`](https://www.postgresql.org/docs/18/app-pgdump.html) |
+| Tests de bout en bout et accessibilité | [Playwright](https://playwright.dev/python/), [axe-core](https://github.com/dequelabs/axe-core) |
 | Versions et commits | [SemVer](https://semver.org/lang/fr/), [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) |
 | SBOM | [CycloneDX](https://cyclonedx.org/) |

@@ -94,6 +94,14 @@ jobs:
         run: uv run --no-sync ruff check
       - name: Run unit tests with coverage
         run: uv run --no-sync pytest --cov --cov-report=term --cov-report=xml
+      # Le résultat des tests y est déjà, écrit par tests/conftest.py.
+      - name: Show the coverage on the page of this run
+        run: |
+          {
+            echo "### Code covered by the unit tests"
+            echo
+            uv run --no-sync coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the coverage report for SonarQube
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -255,9 +263,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # 8. Le service et sa base fonctionnent-ils ensemble, sur un vrai serveur ?
+  # 8. Le service, sa page web et sa base fonctionnent-ils ensemble, sur un
+  #    vrai serveur ? La page est-elle accessible ?
   integration:
-    name: integration (Ansible, pytest)
+    name: integration (Ansible, pytest, Playwright, axe-core)
     needs: build
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -313,6 +322,12 @@ jobs:
       - name: Run the integration tests
         working-directory: app
         run: uv run --locked pytest tests/integration --verbose
+      # Un robot utilise la page dans Chrome, déjà présent sur la machine.
+      - name: Run the end-to-end and accessibility tests
+        working-directory: app
+        run: >-
+          uv run --locked --group e2e
+          pytest tests/e2e --verbose --browser-channel chrome
       - name: Prove that the rollback works
         run: >-
           ./scripts/rollback-test.sh

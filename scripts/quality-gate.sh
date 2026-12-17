@@ -117,12 +117,21 @@ status=0
     -Dsonar.qualitygate.wait=true
 ) || status=$?
 
-# 5. Résumer le résultat, lisible même quand le serveur a disparu.
+# 5. Résumer le résultat, lisible même quand le serveur a disparu : dans les
+#    logs, et sur la page de l'exécution quand le script tourne sur GitHub.
+gate="$(get "qualitygates/project_status?projectKey=$PROJECT")"
 echo
 echo "Quality gate conditions:"
-get "qualitygates/project_status?projectKey=$PROJECT" |
-  jq -r '.projectStatus.conditions[] |
-    "  \(.status)\t\(.metricKey): \(.actualValue) (limit \(.errorThreshold))"'
+jq -r '.projectStatus.conditions[] |
+  "  \(.status)\t\(.metricKey): \(.actualValue) (limit \(.errorThreshold))"' \
+  <<<"$gate"
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  jq -r '"### SonarQube quality gate: \(.projectStatus.status)", "",
+    "| Metric | Result | Limit | Status |", "|---|---|---|---|",
+    (.projectStatus.conditions[] |
+      "| \(.metricKey) | \(.actualValue) | \(.errorThreshold) | \(.status) |")' \
+    <<<"$gate" >>"$GITHUB_STEP_SUMMARY"
+fi
 echo "Issues to fix:"
 get "issues/search?components=$PROJECT&resolved=false&ps=50" |
   jq -r '.issues[] |

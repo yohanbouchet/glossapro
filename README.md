@@ -25,10 +25,10 @@ sections 1 à 4.
 
 ## 1. Comprendre en deux minutes
 
-Le service enregistre et relit des traductions dans une base PostgreSQL. Il
-imite le moteur de traduction de GlossaFlow (GSF-BACK-002), en beaucoup
-plus simple. Le plus important ici est le chemin que suit chaque
-changement :
+Le service enregistre et relit des traductions dans une base PostgreSQL,
+avec une petite page web. Il imite le moteur de traduction de GlossaFlow
+(GSF-BACK-002), en beaucoup plus simple. Le plus important ici est le chemin
+que suit chaque changement :
 
 ```mermaid
 flowchart TB
@@ -45,7 +45,7 @@ flowchart TB
     direction LR
     QUA["quality<br/>SonarQube"]
     BUI["build<br/>uv"]
-    INT["integration<br/>Ansible, pytest<br/>PostgreSQL"]
+    INT["integration<br/>Ansible, pytest,<br/>Playwright,<br/>axe-core"]
   end
   MER{{"Fusion dans<br/>la main branch"}}
   subgraph LIV["3 · Livraison"]
@@ -74,10 +74,11 @@ Fond blanc : un job automatique, avec ses outils.
 **Description du schéma.** Un développeur ouvre une pull request. Cinq
 contrôles démarrent ensemble : secrets, dépendances, fichiers du pipeline,
 fichiers Ansible, tests. Ensuite, SonarQube juge la qualité, le paquet est
-fabriqué, puis installé avec une vraie base sur une machine jetable. Si
-tout est vert, la pull request peut être fusionnée. Après la fusion, les
-mêmes contrôles repassent, la version est publiée, et elle attend
-l'accord d'une personne avant d'être installée en production.
+fabriqué, puis installé avec une vraie base sur une machine jetable. Un
+robot y utilise la page web dans un navigateur et contrôle son
+accessibilité. Si tout est vert, la pull request peut être fusionnée. Après
+la fusion, les mêmes contrôles repassent, la version est publiée, et elle
+attend l'accord d'une personne avant d'être installée en production.
 
 Trois règles expliquent presque tout :
 
@@ -102,7 +103,7 @@ sont prévues pour Linux, macOS ou WSL.
    uv sync
    ```
 
-2. Lancer les tests. Résultat attendu : `12 passed`.
+2. Lancer les tests. Résultat attendu : `15 passed`.
 
    ```bash
    uv run pytest
@@ -128,7 +129,11 @@ sont prévues pour Linux, macOS ou WSL.
    uv run flask --app translation_service.app run --port 8080
    ```
 
-5. Dans un **second terminal**, enregistrer une traduction, puis la relire :
+5. Ouvrir la page <http://127.0.0.1:8080> dans un navigateur : enregistrer
+   une traduction, puis la chercher.
+
+6. Les autres programmes utilisent l'API. Dans un **second terminal**,
+   faire la même chose avec elle :
 
    ```bash
    curl http://127.0.0.1:8080/translations \
@@ -139,7 +144,7 @@ sont prévues pour Linux, macOS ou WSL.
    Résultat attendu : `{"status":"saved"}`, puis
    `{"translation":"bonjour"}`.
 
-6. Pour finir, supprimer la base d'essai :
+7. Pour finir, supprimer la base d'essai :
 
    ```bash
    docker rm --force translation-db
@@ -176,6 +181,15 @@ passe par une pull request.
 4. Ouvrir la pull request avec le lien affiché par `git push`, puis
    attendre les résultats, en bas de la page.
 
+**Après un changement de la page web**, lancer aussi les tests de bout en
+bout : un robot utilise la page dans Chrome, qui doit être installé. Le
+service doit être démarré (section 2). Résultat attendu : `6 passed`.
+
+```bash
+export SERVICE_URL=http://127.0.0.1:8080
+uv run --group e2e pytest tests/e2e --browser-channel chrome
+```
+
 **Le début du message compte** : il décide du numéro de version
 ([Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/)).
 
@@ -188,9 +202,13 @@ passe par une pull request.
 
 ## 4. Comprendre un job rouge
 
-Cliquer sur le job, puis ouvrir l'étape marquée d'une croix et lire **les
-dernières lignes**. Corriger, refaire un commit et un push : les contrôles
-repartent tout seuls.
+**Commencer par les chiffres.** La page de chaque exécution (onglet
+**Actions**, puis **Summary**) affiche les résultats : tests réussis,
+couverture du code, verdict de SonarQube, défauts d'accessibilité.
+
+Ensuite, cliquer sur le job, puis ouvrir l'étape marquée d'une croix et lire
+**les dernières lignes**. Corriger, refaire un commit et un push : les
+contrôles repartent tout seuls.
 
 | Job rouge | Cause fréquente | Que faire |
 |---|---|---|
@@ -202,6 +220,7 @@ repartent tout seuls.
 | `quality` | Alerte de SonarQube, ou moins de 80 % du code testé | La liste est à la fin du job, sous « Issues to fix » |
 | `build` | `uv.lock` ne correspond plus à `pyproject.toml` | `uv lock`, puis ajouter le fichier au commit |
 | `integration` | Le service ne marche pas avec sa vraie base | Ouvrir l'étape « Show the logs of the service » |
+| `integration`, étape « end-to-end and accessibility » | La page ne fait plus ce qui est prévu, ou exclut certaines personnes | Le message cite la règle et l'élément en cause : champ sans étiquette, texte trop pâle… |
 | `production` | La nouvelle version a échoué ; l'ancienne a été remise | Prévenir l'équipe plateforme et corriger par une nouvelle pull request |
 
 Contrôler les fichiers Ansible sur son poste, depuis la racine du dépôt :
@@ -255,10 +274,11 @@ gitleaks, zizmor et actionlint dans `pipeline.yml`, SonarQube dans
 ```text
 .github/workflows/pipeline.yml   le pipeline, job par job
 app/                             le service
-├── src/translation_service/     son code
+├── src/translation_service/     son code, et sa page web (templates, static)
 ├── database/schema.sql          sa table
 ├── tests/unit/                  tests rapides, sans base
-├── tests/integration/           tests du service installé
+├── tests/integration/           tests de l'API installée
+├── tests/e2e/                   tests de la page dans un navigateur
 └── uv.lock                      versions exactes des bibliothèques
 infrastructure/                  les serveurs, décrits avec Ansible
 ├── inventories/                 liste des serveurs, un dossier par environnement
@@ -299,6 +319,7 @@ SonarQube permanent. Seul le fichier du pipeline est à traduire.
 | SonarQube temporaire | Serveur permanent `INT-SON` |
 | Exécution du lundi (`schedule`) | [Pipeline planifié](https://docs.gitlab.com/ci/pipelines/schedules/) |
 | Dependabot | Renovate |
+| Tableaux de résultats sur la page de l'exécution | [Rapports de tests](https://docs.gitlab.com/ci/testing/unit_test_reports/) de GitLab, avec l'option `--junitxml` de pytest |
 
 Un exemple de `.gitlab-ci.yml` se trouve dans le
 [document technique](docs/02-document-technique.md), annexe C.
@@ -307,9 +328,13 @@ Un exemple de `.gitlab-ci.yml` se trouve dans le
 
 - **Les serveurs sont des machines jetables.** Elles sont créées pour un job
   puis supprimées : aucun service n'est en ligne en permanence.
-- **Un seul service est couvert.** L'interface, les services Java et Node.js
-  et MongoDB suivront les mêmes étapes, avec leurs propres outils. Le
-  contrôle d'accessibilité s'ajoutera avec la première interface.
+- **Un seul service est couvert.** Les interfaces Angular et React, les
+  services Java et Node.js et MongoDB suivront les mêmes étapes, avec leurs
+  propres outils.
+- **Un outil ne suffit pas pour l'accessibilité.** axe-core trouve une
+  partie des défauts seulement ; un audit humain reste nécessaire.
+- **Pas de test de charge.** Une machine jetable ne dit rien des vrais
+  serveurs. Il est prévu pour GlossaPro au jalon J3.
 - **La sauvegarde est simple** : une copie avant chaque installation.
   GlossaPro aura en plus des sauvegardes continues, sur un autre serveur.
 

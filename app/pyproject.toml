@@ -23,6 +23,9 @@ dev = [
   "requests>=2.34,<3", # appels HTTP des integration tests
   "ruff>=0.17,<0.18",
 ]
+# Tests de bout en bout : Playwright pilote un vrai navigateur ; axe-core,
+# fourni par axe-playwright-python, cherche les défauts d'accessibilité.
+e2e = ["axe-playwright-python>=0.1.9,<0.2", "pytest-playwright>=0.10,<0.11"]
 # Scanner officiel de SonarSource : il envoie le code à SonarQube.
 quality = ["pysonar>=1.11,<2"]
 # Calcul de la version d'après les commits, et préparation du paquet.

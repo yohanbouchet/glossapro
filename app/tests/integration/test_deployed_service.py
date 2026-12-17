@@ -3,7 +3,8 @@
 Fichier : app/tests/integration/test_deployed_service.py
 Rôle : vérifie que le service et PostgreSQL fonctionnent ENSEMBLE, sur un
        serveur configuré par Ansible. Aucun élément n'est simulé.
-Utilise : SERVICE_URL et EXPECTED_VERSION, données par le pipeline.
+Utilise : EXPECTED_VERSION, donnée par le pipeline, et conftest.py
+          (adresse du service).
 Utilisé par : le job « integration » du pipeline.
 """
 
@@ -13,11 +14,6 @@ import pytest
 import requests
 
 TIMEOUT_SECONDS = 5
-
-
-@pytest.fixture(scope="session")
-def service_url():
-    return os.environ["SERVICE_URL"]
 
 
 def test_expected_version_is_installed(service_url):
@@ -35,6 +31,7 @@ def test_service_reaches_the_database(service_url):
 @pytest.mark.parametrize(
     "translation",
     ["Bonjour", "Où est la forêt ?", "'); DROP TABLE translations;--"],
+    ids=["simple", "accents", "sql-injection"],
 )
 def test_translation_is_stored_and_read_back(service_url, translation):
     query = {"source": "en", "target": "fr", "text": f"test: {translation}"}
