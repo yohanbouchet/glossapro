@@ -355,3 +355,5 @@ Un exemple de `.gitlab-ci.yml` se trouve dans le
 
 Projet 9 du Master Expert DevOps d'OpenClassrooms. GlossaPro est une
 entreprise fictive.
+
+Documents et code rédigés par l'IA, relus et approuvés par Yohan Bouchet.
