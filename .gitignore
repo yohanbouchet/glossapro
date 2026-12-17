@@ -1,0 +1,14 @@
+# Fichiers produits par les outils : jamais dans Git.
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+dist/
+.scannerwork/
+
+# Secrets : jamais dans Git.
+.env
+*.pem
+*.key

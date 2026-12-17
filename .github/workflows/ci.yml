@@ -1,0 +1,193 @@
+# Fichier : .github/workflows/ci.yml
+# Rôle : contrôle chaque changement avant sa fusion dans la main branch, puis
+#        une seconde fois après la fusion.
+# Utilise : app/ (le service) et scripts/quality-gate.sh (SonarQube).
+# Utilisé par : GitHub Actions, à chaque pull request.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Moindre privilège : aucun droit par défaut ; chaque job demande les siens.
+permissions: {}
+
+# Un nouveau push annule le contrôle précédent de la même pull request.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Outils de contrôle : version lisible + digest, l'empreinte de l'image. Une
+# image modifiée après coup aurait un autre digest et serait refusée.
+# Aucune ne vient de Docker Hub, qui limite les téléchargements sans compte
+# à 100 par adresse IP et par 6 heures : au premier essai, il a refusé la
+# machine de GitHub (erreur 429).
+env:
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+  # actionlint n'est pas publié ailleurs : on prend le programme officiel
+  # sur GitHub et on compare son empreinte SHA-256.
+  ACTIONLINT_VERSION: 1.7.12
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+
+jobs:
+  # 1. Un mot de passe ou une clé a-t-il été écrit dans Git ?
+  secrets:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Tout l'historique : un secret effacé reste lisible dans Git.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Search for secrets in the whole history
+        run: >-
+          docker run --rm --network none --volume "$PWD:/repo:ro"
+          "$GITLEAKS_IMAGE" git /repo --no-banner --redact
+
+  # 2. Le code respecte-t-il les règles, et fait-il ce qui est prévu ?
+  tests:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+          enable-cache: false
+      # --locked : échoue si uv.lock ne correspond plus à pyproject.toml.
+      - name: Install the locked dependencies
+        run: uv sync --locked
+      - name: Check format
+        run: uv run --no-sync ruff format --check
+      - name: Check code and security rules
+        run: uv run --no-sync ruff check
+      - name: Run unit tests with coverage
+        run: uv run --no-sync pytest --cov --cov-report=term --cov-report=xml
+      - name: Keep the coverage report for SonarQube
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: app/coverage.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  # 3. Une dépendance a-t-elle une faille connue ?
+  dependencies:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: List every known vulnerability (information only)
+        run: >-
+          docker run --rm --volume "$PWD:/repo:ro"
+          --volume trivy-cache:/root/.cache "$TRIVY_IMAGE"
+          filesystem --quiet --scanners vuln --include-dev-deps /repo
+      # Bloque seulement si l'équipe peut agir : faille critique, corrigée.
+      - name: Block on critical vulnerabilities that have a fix
+        run: >-
+          docker run --rm --volume "$PWD:/repo:ro"
+          --volume trivy-cache:/root/.cache "$TRIVY_IMAGE"
+          filesystem --quiet --scanners vuln --include-dev-deps
+          --severity CRITICAL --ignore-unfixed --exit-code 1 /repo
+
+  # 4. Le pipeline lui-même est-il correct et sûr ?
+  pipeline-code:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the workflow syntax
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          base="https://github.com/rhysd/actionlint/releases/download"
+          curl --silent --show-error --fail --location --retry 3 \
+            --output "$archive" \
+            "$base/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
+          tar --extract --gzip --file "$archive" \
+            --directory "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+      - name: Check the workflow security
+        run: >-
+          docker run --rm --network none --volume "$PWD:/repo:ro"
+          "$ZIZMOR_IMAGE" --offline /repo
+      - name: Check the shell scripts
+        run: shellcheck scripts/*.sh
+
+  # 5. La qualité globale du code est-elle suffisante ?
+  quality-gate:
+    needs: tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: app
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+          enable-cache: false
+      - name: Analyse the code with SonarQube
+        run: ./scripts/quality-gate.sh
+
+  # 6. Le paquet à installer sur les serveurs se construit-il ?
+  build:
+    needs: tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.14"
+          enable-cache: false
+      - name: Build the package
+        run: uv build --wheel
+      # Liste des dépendances de production, avec l'empreinte de chacune.
+      - name: Export the locked dependencies
+        run: >-
+          uv export --locked --no-dev --no-emit-project --quiet
+          --output-file dist/requirements.txt
+      # Installation dans un environnement vide, comme sur un serveur.
+      - name: Check that the package can be installed
+        run: |
+          uv venv /tmp/server
+          export VIRTUAL_ENV=/tmp/server
+          uv pip install --require-hashes --requirement dist/requirements.txt
+          uv pip install --no-deps dist/*.whl
+          /tmp/server/bin/python -c \
+            "from translation_service.app import create_app; print('ok')"
