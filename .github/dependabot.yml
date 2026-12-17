@@ -1,0 +1,53 @@
+# Fichier : .github/dependabot.yml
+# Rôle : chaque lundi, GitHub cherche les nouvelles versions et ouvre une
+#        pull request. Elle passe les mêmes contrôles qu'un autre changement.
+# Utilisé par : Dependabot, intégré à GitHub.
+# Limite : il ne suit ni les images Docker, ni les outils dont la version est
+#          écrite dans pipeline.yml et scripts/ (liste dans le README).
+version: 2
+updates:
+  # Bibliothèques du service. Préfixe « fix » pour celles qui sont livrées :
+  # la mise à jour crée une version et peut donc aller en production.
+  - package-ecosystem: uv
+    directory: /app
+    schedule:
+      interval: weekly
+      day: monday
+    # Attend 7 jours : la plupart des paquets piégés sont retirés avant. Les
+    # correctifs de sécurité, eux, sont proposés tout de suite.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: fix
+      prefix-development: build
+      include: scope
+    # Une seule pull request par groupe, au lieu d'une par bibliothèque.
+    groups:
+      production:
+        dependency-type: production
+      development:
+        dependency-type: development
+
+  # Ansible et son outil de contrôle.
+  - package-ecosystem: uv
+    directory: /infrastructure
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+
+  # Actions utilisées par le pipeline, figées par SHA.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope

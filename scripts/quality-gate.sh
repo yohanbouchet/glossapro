@@ -3,8 +3,7 @@
 # Rôle : démarre un SonarQube temporaire, analyse le code de app/ et échoue
 #        si la quality gate n'est pas respectée.
 # Utilise : Docker, uv, curl, jq, et app/coverage.xml (créé par pytest).
-# Utilisé par : le job « quality-gate » du pipeline ; lancement local
-#               possible.
+# Utilisé par : le job « quality » du pipeline ; lancement local possible.
 set -euo pipefail
 
 # Version lisible + digest : l'empreinte garantit que l'image n'a pas changé.
