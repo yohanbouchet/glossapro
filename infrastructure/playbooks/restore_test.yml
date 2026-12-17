@@ -1,0 +1,57 @@
+---
+# Fichier : infrastructure/playbooks/restore_test.yml
+# Rôle : prouve que la dernière sauvegarde est utilisable. On la restaure
+#        dans une base temporaire, on compte les lignes, puis on l'efface.
+#        La vraie base n'est jamais touchée.
+# Utilise : les sauvegardes faites par deploy.yml.
+# Utilisé par : le job « integration », donc aussi chaque semaine.
+# Exemple : ansible-playbook -i inventories/integration
+#             playbooks/restore_test.yml
+- name: Restore the latest backup in a temporary database
+  hosts: database
+  become: true
+  become_user: postgres
+  vars:
+    restore_test_database: restore_test
+  tasks:
+    - name: List the backups
+      ansible.builtin.find:
+        paths: "{{ translation_backup_dir }}"
+        patterns: "*.pgc"
+      register: backups
+
+    - name: Refuse to continue without a backup
+      ansible.builtin.assert:
+        that: backups.files | length > 0
+        fail_msg: "No backup in {{ translation_backup_dir }}"
+        quiet: true
+
+    - name: Restore, check and clean
+      block:
+        - name: Create the temporary database
+          community.postgresql.postgresql_db:
+            name: "{{ restore_test_database }}"
+
+        - name: Restore the latest backup
+          community.postgresql.postgresql_db:
+            name: "{{ restore_test_database }}"
+            state: restore
+            target: "{{ (backups.files | sort(attribute='mtime') | last).path }}"
+
+        - name: Count the restored lines
+          community.postgresql.postgresql_query:
+            login_db: "{{ restore_test_database }}"
+            query: SELECT count(*) AS total FROM translations
+          register: restored
+
+        - name: Check that the data is back
+          ansible.builtin.assert:
+            that: restored.query_result[0].total > 0
+            fail_msg: The backup was restored but it contains no data
+            success_msg: "{{ restored.query_result[0].total }} lines restored"
+
+      always:
+        - name: Delete the temporary database
+          community.postgresql.postgresql_db:
+            name: "{{ restore_test_database }}"
+            state: absent
