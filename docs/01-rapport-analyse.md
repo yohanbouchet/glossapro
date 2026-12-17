@@ -13,13 +13,14 @@ Ce qui freine, c'est la façon de livrer et de surveiller.
 | Attente de cinq approbations | 24 h en moyenne | Revue adaptée au risque |
 | Tests automatisés | 40 % | 80 % |
 | Failles critiques | 15, dont 5 urgentes | Contrôle à chaque changement |
-| Résolution d'un incident | 4 h, après 1 h pour le détecter | 1 h |
+| Résolution d'un incident | 4 h en moyenne ; deux incidents détectés après 1 h | 1 h |
 | Disponibilité de GlossaLearn en campagne | 85 % | 99,5 % |
-| Backups | Aucun décrit ; 3 % des transactions d'une journée perdues | Backups automatiques et testés |
+| Backups | Aucun décrit ; 3 % des transactions de 24 h perdues lors d'un incident | Backups automatiques et testés |
 
 **Les causes.** Les équipes Dev et Ops se transmettent le travail par
-messages. Deux personnes portent 43 % du travail de la chaîne de livraison.
-Les outils sont mal reliés : 15 % des builds sont en erreur.
+messages. Deux personnes portent 43 % du temps mesuré sur la chaîne de
+livraison. Les outils sont mal reliés : 15 % des builds étaient en erreur au
+dernier déploiement.
 
 **Les cinq besoins indispensables.**
 
@@ -83,8 +84,8 @@ dans les annexes A à F.
 
 ### 2.1 Processus CI/CD : la chaîne de livraison actuelle
 
-**En bref.** Une modification met environ 34 h 30 pour atteindre la
-production, et 78 % de ce temps est de l'attente.
+**En bref.** De la préparation de la release à la production, il faut environ
+34 h 30, et 78 % de ce temps est de l'attente.
 
 La chaîne a été analysée par un value stream mapping (VSM) : chaque étape est
 placée dans l'ordre, avec sa durée et ses attentes.
@@ -145,12 +146,12 @@ flowchart TB
 | Indicateur | Valeur | Calcul ou source |
 |---|---|---|
 | Étapes manuelles | 8 sur 11 | Cohérent avec les 70 % de tâches non automatisées (p. 6) |
-| Process time, de S03 à S11 | 7 h 30, dont 2 h automatiques | Somme des durées du schéma organisationnel |
+| Process time, de S03 à S11 | 7 h 30, dont 2 h automatiques | Somme des durées du schéma organisationnel ; proche des 8 h par déploiement du rapport annuel (p. 3 et 6) |
 | Attentes | 27 h en moyenne ; 54 h ou plus au pire | Validations et approbations (p. 9) |
 | Lead time estimé | 34 h 30 en moyenne ; 61 h 30 ou plus au pire | Process time + attentes |
 | Flow efficiency | 22 % en moyenne ; 12 % au pire | Process time ÷ lead time |
 | Taux d'erreur | 15 % des builds ; 10 bugs critiques en production | Dernier déploiement (p. 6 et 9) |
-| Fréquence des déploiements | Non documentée | À mesurer en premier |
+| Fréquence des déploiements | Non documentée | À relever dans l'historique des releases, avant tout changement |
 
 **Forces.**
 
@@ -168,7 +169,7 @@ section 3 s'y réfèrent.
 | F3 | Déploiement et release manuels | Tâche répétitive | S08 et S11, 1 h chacun |
 | F4 | Integration tests manuels, en fin de chaîne | Bottleneck | S09, 2 h ; deux personnes portent 3 h 15 sur 7 h 30 (43 %) |
 | F5 | Validations et cinq approbations | Attente | Environ 27 h (p. 9) |
-| F6 | Synchronisation fragile entre GitLab et Jenkins | Travail à refaire | 15 % des builds en erreur (p. 9) |
+| F6 | Synchronisation fragile entre GitLab et Jenkins | Travail à refaire | 15 % des builds en erreur au dernier déploiement (p. 9) |
 | F7 | Incidents détectés tard | Détection | Une heure pour une attaque et pour une panne (p. 4 et 8) |
 | F8 | Réparation lente | Recovery | 4 h pour 1 h visée ; 3 % de transactions perdues (p. 5 et 8) |
 | F9 | Chemin d'un hotfix non défini | Traçabilité | Non documenté |
@@ -583,7 +584,7 @@ répondre.
 | N° | Problématique | Constats | Besoins |
 |---|---|---|---|
 | P1 | Comment livrer plus vite et plus souvent ? | Déploiement en 8 h pour 2 h visées ; lead time de 34 h 30 ; cycle de mise à jour allongé de 3 à 5 jours (p. 8) | B1, B6, B7, B10 |
-| P2 | Comment trouver les défauts et les failles avant la production ? | 40 % de tests automatisés ; 10 bugs et 15 failles critiques ; 15 % des builds en erreur | B2, B3, B10 |
+| P2 | Comment trouver les défauts et les failles avant la production ? | 40 % de tests automatisés ; 10 bugs critiques et 15 % des builds en erreur au dernier déploiement ; 15 failles critiques | B2, B3, B10 |
 | P3 | Comment tenir les performances promises, même pendant les pics ? | GlossaFlow : 15 min par document pour 5 visées ; GlossaLearn : 30 s pour 5 s visées (p. 3) | B5, B8 |
 | P4 | Comment détecter un incident en quelques minutes et le résoudre en une heure ? | Détection en 1 h, résolution en 4 h | B4, B5, B9 |
 | P5 | Comment faire travailler Dev et Ops avec les mêmes outils ? | Scripts hors de Git ; 43 % du travail porté par deux personnes | B6, B11 |
@@ -597,13 +598,16 @@ objectifs du rapport annuel et le service rendu aux clients (SLO).
 
 | Métrique | Ce qu'elle mesure | Aujourd'hui | Première cible |
 |---|---|---|---|
-| Deployment frequency | Nombre de déploiements sur une période | Non documentée | Un par semaine au moins (hypothèse) |
-| Change lead time | Délai entre le commit et la production | 34 h 30 estimées, sans l'attente avant S03 | Moins d'un jour |
+| Deployment frequency | Nombre de déploiements sur une période | Non documentée | À fixer après la première mesure ; repère : un par semaine au moins (*high*) |
+| Change lead time | Délai entre le commit et la production | 34 h 30 estimées, sans l'attente avant S03 | Moins d'un jour (*elite*) ; hypothèse à valider |
 | Change fail rate | Part des déploiements qui demandent une correction immédiate | Non mesuré | Mesurer, puis réduire |
-| Failed deployment recovery time | Temps pour rétablir le service après un déploiement raté | 4 h, tous incidents confondus (p. 8) | 1 h |
+| Failed deployment recovery time | Temps pour rétablir le service après un déploiement raté | Non mesuré à part ; 4 h tous incidents confondus (p. 8) | 1 h, l'objectif de GlossaPro (p. 8) |
 | Deployment rework rate | Part des déploiements non prévus, causés par un incident | Non mesuré | Mesurer, puis réduire |
 
-Les cibles suivent les niveaux *high* et *elite* du rapport DORA 2024.
+Les niveaux *high* et *elite* viennent du rapport DORA 2024 (p. 13). GlossaPro
+déploie déjà, mais ses documents ne disent pas à quel rythme : ce rythme se
+relève d'abord dans l'historique, puis la cible se fixe avec la direction.
+Sans valeur de départ, aucun progrès ne pourrait être prouvé.
 
 **Objectifs de GlossaPro :**
 
@@ -613,8 +617,8 @@ Les cibles suivent les niveaux *high* et *elite* du rapport DORA 2024.
 | Tests automatisés | 40 % | 80 % | p. 6 |
 | Tâches de déploiement automatisées | 30 % | À fixer | p. 6 |
 | Délai d'approbation | 24 h, parfois plus de 48 h | À fixer | p. 9 |
-| Builds en erreur | 15 % | À fixer | p. 9 |
-| Détection d'un incident | 1 h | Quelques minutes (hypothèse) | p. 4 et 8 |
+| Builds en erreur | 15 % au dernier déploiement | À fixer | p. 9 |
+| Détection d'un incident | 1 h, dans deux cas | Quelques minutes (hypothèse) | p. 4 et 8 |
 | Résolution d'un incident | 4 h | 1 h | p. 8 |
 | RTO, durée d'interruption acceptée | 4 h constatées | 1 h (hypothèse) | p. 4-5 |
 | RPO, données qu'on accepte de perdre | 3 % des transactions d'une journée | Environ 1 minute pour PostgreSQL ; à valider par la direction | p. 4-5 |
@@ -675,6 +679,10 @@ Chaque option reçoit une note de 1 à 5 sur cinq critères, multipliée par le
 poids du critère
 ([matrice de décision de l'ASQ](https://asq.org/quality-resources/decision-matrix)).
 Le total est sur 60. Quand deux totaux sont proches, le contexte tranche.
+
+**Ces notes sont un jugement argumenté, pas une mesure.** Pour vérifier leur
+solidité, les totaux ont été recalculés avec des poids égaux : chaque option
+retenue reste première, dont deux à égalité (annexe E).
 
 | Critère | Poids | Question posée |
 |---|---|---|
@@ -963,6 +971,15 @@ de colonne.
 | Ansible seul | 3 | 5 | 4 | 5 | 4 | 50 |
 | Ansible et OpenTofu | 5 | 4 | 3 | 5 | 4 | 51 |
 | Ansible et Terraform | 5 | 4 | 3 | 3 | 4 | 47 |
+
+**Solidité des choix.** Avec des poids égaux pour les cinq critères, les
+options retenues restent premières. Deux sont à égalité, et le contexte les
+départage :
+
+- Prometheus et Grafana avec Zabbix (22 sur 25) : les deux applications ont
+  besoin de suivre des SLO ;
+- Ansible et OpenTofu avec Ansible seul (21 sur 25) : c'est pourquoi Ansible
+  commence seul, et OpenTofu vient plus tard.
 
 **Backup en continu de PostgreSQL.** PostgreSQL écrit chaque modification dans
 un journal, le WAL (*Write-Ahead Log*). pgBackRest archive ce journal entre
