@@ -1,61 +1,48 @@
 # Document technique
 
-GlossaPro — transformation DevOps · Brouillon
+Transformation DevOps de GlossaPro · Option B · Décembre 2026
 
 ## 1. Introduction
 
-<!-- Consigne du modèle : contexte technique du document et objectifs ;
-périmètre couvert ; public cible (équipes DevOps) ; lien avec le rapport
-d'analyse, dont ce document est la déclinaison technique. À rédiger en
-dernier. -->
+**L'essentiel.** Ce document décrit comment construire la nouvelle chaîne de
+livraison de GlossaPro : GitLab CI pour automatiser, Ansible pour configurer
+les serveurs, des backups testés et un monitoring centralisé. La mise en œuvre
+avance par cinq jalons, sur 12 mois environ.
 
-**L'essentiel.** Ce document décrit comment construire la nouvelle chaîne
-de livraison de GlossaPro : GitLab CI pour automatiser, Ansible pour
-configurer les serveurs, des backups testés et un monitoring centralisé.
-La mise en œuvre avance par cinq jalons, sur 12 mois environ.
-
-**Contexte technique.** GlossaPro exploite deux applications, GlossaLearn
-et GlossaFlow, sur 4 serveurs physiques. La livraison passe par GitLab,
-Jenkins, Artifactory et Ansible, avec des étapes manuelles entre les
-équipes. Le [rapport d'analyse](01-rapport-analyse.md) a établi les
-constats, les besoins et le choix des outils ; ce document en est la
-déclinaison technique. L'organisation des équipes et la conduite du
-changement sont dans la
-[proposition de processus DevOps](03-proposition-processus-devops.md).
+**Contexte technique.** GlossaPro exploite deux applications, GlossaLearn et
+GlossaFlow, sur 4 serveurs physiques. La livraison passe par GitLab, Jenkins,
+Artifactory et Ansible, avec des étapes manuelles entre les équipes. Le
+[rapport d'analyse](01-rapport-analyse.md) a établi les constats, les besoins
+et le choix des outils ; ce document en est la déclinaison technique.
 
 **Objectifs.**
 
 1. Décrire l'architecture visée et les règles communes (section 2).
 2. Modéliser le pipeline, du commit à la production (section 3).
-3. Planifier le travail : calendrier, responsables, ressources et
-   indicateurs (section 4).
+3. Planifier le travail : calendrier, responsables, ressources et indicateurs
+   (section 4).
 4. Protéger les secrets, les accès et les données, et prévoir les pannes
    (section 5).
 
-**Périmètre.** Le document couvre la chaîne de livraison, la configuration
-des serveurs, le monitoring, les backups et la sécurité des données. Il
-ne couvre pas le code des applications, ni la migration vers Kubernetes
-ou un cloud public, gardée pour plus tard.
+**Périmètre.** La chaîne de livraison, la configuration des serveurs, le
+monitoring, les backups et la sécurité des données. Le code des applications
+et la migration vers Kubernetes ou un cloud public ne sont pas couverts.
 
-**Public.** Ce document s'adresse à l'équipe plateforme, aux référents Ops
-et aux développeurs. Les jalons J0 à J4 sont définis dans la proposition
+**Public.** L'équipe plateforme, les référents Ops et les développeurs.
+L'organisation des équipes et les jalons J0 à J4 sont définis dans la
+[proposition de processus DevOps](03-proposition-processus-devops.md)
 (section 4.4), les besoins B1 à B14 dans le rapport (section 3.1).
 
-**Hypothèses.** Certaines informations manquent dans les documents
-fournis : édition de GitLab, capacité des serveurs, produit utilisé comme
-API gateway, outil de monitoring actuel. Elles sont signalées dans le
-texte et à confirmer en J0.
+**Hypothèses.** Certaines informations manquent dans les documents fournis :
+édition de GitLab, capacité des serveurs, produit utilisé comme API gateway,
+outil de monitoring actuel. Elles sont signalées dans le texte et à confirmer
+en J0.
 
 ## 2. Architecture IaC et structure de normalisation
 
-<!-- Consigne du modèle : choix d'outillage IaC et justification ;
-structure des dépôts et organisation des fichiers de configuration ;
-principes de normalisation (nommage, versioning, modularité) ; schéma
-d'architecture global (composants, interactions, flux). -->
-
 ### 2.1 Outillage retenu
 
-Infrastructure as Code (IaC) : les serveurs sont décrits dans des
+Avec l'Infrastructure as Code (IaC), les serveurs sont décrits dans des
 fichiers versionnés, relus et testés comme du code. Les outils ont été
 comparés dans le rapport d'analyse (section 4.7).
 
@@ -64,16 +51,16 @@ comparés dans le rapport d'analyse (section 4.7).
 | Ansible | Configurer les serveurs et installer les applications | J0 pour les scripts, J2 pour tous les serveurs | Déjà en place ; sans agent à installer sur les serveurs ; idempotent |
 | OpenTofu | Créer les machines et les réseaux par API | J4 | Utile seulement si l'hyperviseur ou le cloud se pilote par API |
 
-**Idempotent** veut dire que relancer la même opération ne change rien si
-le serveur est déjà dans l'état voulu
+**Idempotent** : relancer la même opération ne change rien si le serveur est
+déjà dans l'état voulu
 ([glossaire Ansible](https://docs.ansible.com/ansible/latest/reference_appendices/glossary.html)).
-C'est ce qui permet de relancer un playbook sans risque après un échec.
+Un playbook peut donc être relancé sans risque après un échec.
 
 ### 2.2 Structure des dépôts
 
-Un dépôt par application, un dépôt pour l'infrastructure et un dépôt pour
-les modèles de pipeline. Chaque équipe garde la main sur son code, et les
-règles communes ne sont écrites qu'une fois.
+Un dépôt par application, un pour l'infrastructure et un pour les modèles de
+pipeline. Chaque équipe garde la main sur son code, et les règles communes ne
+sont écrites qu'une fois.
 
 ```text
 glossapro/                      groupe GitLab
@@ -113,9 +100,9 @@ infrastructure/
 └── .gitlab-ci.yml              contrôles du dépôt
 ```
 
-Les deux environnements utilisent **les mêmes rôles** ; seules changent
-les variables de `inventories/`. Une différence entre intégration et
-production est donc toujours visible dans un fichier.
+Les deux environnements utilisent **les mêmes rôles** ; seules changent les
+variables de `inventories/`. Une différence entre intégration et production
+est donc toujours visible dans un fichier.
 
 ### 2.3 Principes de normalisation
 
@@ -130,29 +117,26 @@ production est donc toujours visible dans un fichier.
 | Outils et images de la CI | Version fixée, et digest pour les outils de sécurité | Jamais `latest` |
 | Secrets | Jamais dans Git (section 5) | Variable protégée et masquée |
 
-**Modularité.** Chaque application a son dépôt, son pipeline et sa
-version : on peut en livrer une sans toucher aux autres. Un rôle Ansible
-ne fait qu'une chose et se règle par des variables. Ajouter un service
-revient à créer son dépôt, appeler les modèles de pipeline et ajouter sa
-machine à l'inventaire.
+**Modularité.** Chaque application a son dépôt, son pipeline et sa version :
+on peut en livrer une sans toucher aux autres. Un rôle Ansible ne fait qu'une
+chose et se règle par des variables. Ajouter un service revient à créer son
+dépôt, appeler les modèles de pipeline et ajouter sa machine à l'inventaire.
 
-**Contrôles du dépôt `infrastructure`.** À chaque merge request :
-gitleaks (secrets), ansible-lint (bonnes pratiques et réglages risqués),
-puis exécution à blanc sur l'intégration (`--check --diff`), qui montre
-les changements sans les appliquer. Trivy s'y ajoutera en J4 pour les
-fichiers d'OpenTofu ; il ne détecte rien dans nos fichiers Ansible.
+**Contrôles du dépôt `infrastructure`.** À chaque merge request : gitleaks
+(secrets), ansible-lint (bonnes pratiques), puis une exécution à blanc sur
+l'intégration (`--check --diff`), qui montre les changements sans les
+appliquer. Trivy s'y ajoute en J4 pour les fichiers d'OpenTofu.
 
-**Test des rôles partagés.** À partir de J2, chaque rôle est aussi essayé
-seul avec [Molecule](https://github.com/ansible/molecule) (licence MIT,
-maintenu par le projet Ansible) : il crée une machine jetable, applique le rôle,
-le relance pour vérifier qu'il est idempotent, puis supprime la machine.
-C'est utile ici, car une dizaine de rôles servent à plusieurs
-applications : une erreur dans l'un d'eux les toucherait toutes.
+**Test des rôles partagés.** À partir de J2, chaque rôle est aussi essayé seul
+avec [Molecule](https://github.com/ansible/molecule) (MIT) : il crée une
+machine jetable, applique le rôle deux fois pour vérifier qu'il est
+idempotent, puis supprime la machine. C'est utile ici, car une dizaine de
+rôles servent à plusieurs applications.
 
 ### 2.4 Architecture cible
 
-Le schéma reprend la représentation de la cartographie actuelle (rapport,
-section 2.5). L'état visé est celui de la fin de J3.
+L'état visé est celui de la fin de J3. Le schéma reprend la représentation de
+la cartographie actuelle (rapport, section 2.5).
 
 ```mermaid
 flowchart TB
@@ -180,7 +164,7 @@ flowchart TB
     GIT["INT-GIT · GitLab<br/>code, CI, registries"]
     RUN["INT-RUN · runner<br/>build et tests"]
     SON["INT-SON · SonarQube"]
-    ANS["INT-ANS · Ansible<br/>runner protégé<br/>deployment et release"]
+    ANS["INT-ANS · Ansible<br/>runner protégé<br/>déploiement et release"]
     MON["INT-MON · métriques et logs<br/>Prometheus<br/>Grafana · Loki"]
     BAK["INT-BAK · dépôt de backups"]
   end
@@ -215,18 +199,17 @@ flowchart TB
 ```
 
 **Légende.** Fond vert, cadre vert épais : élément nouveau, ou absent de
-l'inventaire actuel. Fond blanc : élément existant ; « 001 et 002 »
-signale un deuxième exemplaire à créer. Jenkins (INT-JEN) et Artifactory
-(INT-ART) n'apparaissent plus : ils sont arrêtés en J3.
+l'inventaire actuel. Fond blanc : élément existant ; « 001 et 002 » signale un
+deuxième exemplaire à créer. Jenkins et Artifactory n'apparaissent plus : ils
+sont arrêtés en J3.
 
 **Description du schéma.** Les utilisateurs passent par une API gateway
-doublée. Chaque application garde ses services actuels, en deux
-exemplaires. GitLab porte le code, les pipelines et les paquets. Un
-premier runner construit et teste ; un second, protégé, est le seul à
-pouvoir modifier les serveurs avec Ansible : deployment automatique en
-intégration, release en production déclenchée par une personne. Les
-métriques et les logs vont vers le monitoring, les backups vers un serveur
-dédié, puis vers une copie hors ligne.
+doublée. Chaque application garde ses services actuels, en deux exemplaires.
+GitLab porte le code, les pipelines et les paquets. Un premier runner
+construit et teste ; un second, protégé, est le seul à pouvoir modifier les
+serveurs avec Ansible : déploiement automatique en intégration, release en
+production déclenchée par une personne. Les métriques et les logs vont vers le
+monitoring, les backups vers un serveur dédié, puis vers une copie hors ligne.
 
 **Points de défaillance traités.**
 
@@ -240,19 +223,15 @@ dédié, puis vers une copie hors ligne.
 | Panne découverte trop tard | Alertes sur les services, les backups et les disques | J1 |
 | GitLab, dont dépend toute livraison | Backup de GitLab, y compris ses fichiers `gitlab-secrets.json` et `gitlab.rb`, et test de restore | J1 |
 
-Le dernier point est la contrepartie du regroupement sur GitLab : moins
-d'outils à relier, mais une panne de GitLab bloque toutes les livraisons.
-La documentation de GitLab demande de sauvegarder ces deux fichiers à
-part ([GitLab,
-backup](https://docs.gitlab.com/administration/backup_restore/backup_gitlab/)).
-
 **À vérifier dès J0.** La capacité des 4 serveurs physiques n'est pas
 documentée. Les nouveaux outils, puis le doublement des services, ne sont
-possibles que si elle suffit ; l'arrêt de Jenkins et d'Artifactory
-libère 8 vCPU, 32 Go de mémoire et 300 Go de disque. Deux exemplaires sur
-la même machine physique ne protégeraient pas d'une panne de celle-ci.
+possibles que si elle suffit. L'arrêt de Jenkins et d'Artifactory libère
+8 vCPU, 32 Go de mémoire et 300 Go de disque (cartographie, p. 4), mais
+seulement en J3.
 
 ### 2.5 Flux réseau et protocoles
+
+Tout flux absent de ce tableau est bloqué par défaut.
 
 | De | Vers | Protocole | Usage |
 |---|---|---|---|
@@ -267,33 +246,22 @@ la même machine physique ne protégeraient pas d'une panne de celle-ci.
 | PostgreSQL | Serveur de backup | TLS | Seule exception : le journal des modifications est envoyé en continu |
 | Administrateurs | Serveurs | SSH, compte nominatif | Intervention exceptionnelle, depuis un réseau d'administration séparé |
 
-Tout flux absent de ce tableau est bloqué par défaut.
-
-**Monitoring.** Grafana Alloy (Apache-2.0) remplace deux agents :
-node_exporter pour les métriques, et Promtail pour les logs, qui n'est
-plus maintenu depuis le 02/03/2026
+**Monitoring.** Grafana Alloy (Apache-2.0) est le seul agent installé sur les
+serveurs. Il remplace node_exporter pour les métriques, et Promtail pour les
+logs, qui n'est plus maintenu depuis le 02/03/2026
 ([Grafana](https://grafana.com/docs/loki/latest/send-data/promtail/)).
-Prometheus conserve 13 mois de métriques au lieu des 15 jours par défaut
-([documentation](https://prometheus.io/docs/prometheus/latest/storage/)) :
-les SLO se calculent sur 30 jours. Le choix de Prometheus est comparé à
-VictoriaMetrics dans le rapport, section 4.5.
 
 ## 3. Modélisation du pipeline CI/CD
-
-<!-- Consigne du modèle : diagramme des interactions entre composants (UML,
-Mermaid ou équivalent) ; étapes du pipeline et outils associés ; gestion
-des dépendances et des environnements ; points d'intégration avec les
-solutions existantes. -->
 
 ### 3.1 Principes
 
 - **Un seul build.** Le paquet testé en intégration est exactement celui
   installé en production ; seule la configuration change
   ([DORA, deployment automation](https://dora.dev/capabilities/deployment-automation/)).
-- **Contrôler tôt.** Les contrôles rapides passent avant la fusion, les
-  plus longs juste après, et toujours avant un deployment.
-- **Le même chemin pour tous.** Changement courant ou hotfix : mêmes
-  étapes, mêmes contrôles.
+- **Contrôler tôt.** Les contrôles rapides passent avant la fusion, les plus
+  longs juste après, et toujours avant un déploiement.
+- **Le même chemin pour tous.** Changement courant ou hotfix : mêmes étapes,
+  mêmes contrôles.
 - **Une personne déclenche la production.** Tout est automatisé, mais la
   release reste une décision humaine.
 
@@ -317,7 +285,7 @@ sequenceDiagram
   Run->>Son: analyse du code
   Son-->>Run: quality gate
   Run->>Git: paquet versionné et SBOM
-  Git->>Ans: deployment en intégration
+  Git->>Ans: déploiement en intégration
   Ans->>Stg: installe le paquet
   Run->>Stg: integration tests et accessibilité
   Note over Dev,Git: Un membre autorisé<br/>lance la release
@@ -330,8 +298,21 @@ sequenceDiagram
   Ans-->>Git: résultat et notification
 ```
 
-Pour la lisibilité, GitLab est montré comme l'émetteur des jobs ; en
-pratique, ce sont les runners qui viennent les chercher.
+**Description du schéma.**
+
+1. Le développeur envoie son changement dans GitLab et ouvre une merge
+   request. Le runner de build lance les tests et les contrôles de sécurité.
+2. Après la revue d'un pair et un pipeline vert, le changement est fusionné.
+   SonarQube analyse le code et rend son verdict (quality gate) ; le paquet
+   versionné et la liste de ses composants (SBOM) sont rangés dans GitLab.
+3. Le runner protégé installe le paquet en intégration avec Ansible, puis les
+   integration tests et le contrôle d'accessibilité sont lancés.
+4. Une personne autorisée déclenche la release. Le même paquet est installé en
+   production, puis vérifié par des smoke tests. S'ils échouent, la version
+   précédente est réinstallée.
+
+Pour la lisibilité, GitLab est montré comme l'émetteur des jobs ; en pratique,
+ce sont les runners qui viennent les chercher.
 
 ### 3.3 Étapes et outils
 
@@ -354,35 +335,32 @@ pratique, ce sont les runners qui viennent les chercher.
 | Analyse du code et quality gate | SonarQube | Oui |
 | Build, version et changelog | Outil du langage, Conventional Commits | Oui |
 | Publication du paquet et du SBOM | Registry de GitLab, Trivy | Oui |
-| Deployment en intégration | Ansible | Oui |
+| Déploiement en intégration | Ansible | Oui |
 | Integration tests | Tests d'API | Oui |
 | Parcours d'un utilisateur dans un navigateur | Playwright (licence Apache-2.0) | Oui |
 | Accessibilité | axe-core | Oui, pour les nouvelles erreurs |
 | Release en production | Ansible, après un déclenchement manuel | Oui |
-| Smoke tests, retour arrière si échec | Ansible | Oui |
+| Smoke tests, rollback si échec | Ansible | Oui |
 
-**Pipeline planifié**, chaque nuit ou chaque semaine : nouvelles failles
-dans les versions déjà livrées (Trivy), secrets dans tout l'historique
-(gitleaks), propositions de mise à jour (Renovate) et test de restore.
+**Pipeline planifié**, chaque nuit ou chaque semaine : nouvelles failles dans
+les versions déjà livrées (Trivy), secrets dans tout l'historique (gitleaks),
+propositions de mise à jour (Renovate) et test de restore.
 
-**Ce pipeline existe déjà en version réduite.** Le démonstrateur livré
-avec ce document l'applique à un petit service Python, à sa page web et à
-sa base PostgreSQL, sur GitHub Actions. Le paquet est installé avec
-Ansible, puis les integration tests vérifient que le service, la base et la
-configuration fonctionnent ensemble. L'annexe C donne les résultats, des extraits et un
-exemple pour GitLab.
+**Deux limites des éditions gratuites :**
 
-**Deux limites des éditions gratuites, prises en compte :**
+- SonarQube Community Build n'analyse que la main branch
+  ([SonarQube](https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/ci-integration/overview)) :
+  son quality gate bloque après la fusion, mais toujours avant le premier
+  déploiement.
+- L'analyse statique gratuite de GitLab produit un rapport à télécharger, non
+  affiché dans la merge request
+  ([GitLab, SAST](https://docs.gitlab.com/user/application_security/sast/)) :
+  elle informe, elle ne bloque pas.
 
-- SonarQube Community Build n'analyse que la main branch, pas les merge
-  requests ([documentation
-  SonarQube](https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/ci-integration/overview)).
-  Son quality gate bloque donc après la fusion, mais toujours avant le
-  premier deployment.
-- L'analyse statique gratuite de GitLab produit un rapport à télécharger,
-  sans l'afficher dans la merge request ([GitLab,
-  SAST](https://docs.gitlab.com/user/application_security/sast/)). Elle
-  informe, elle ne bloque pas.
+**Ce pipeline existe déjà en version réduite.** Le démonstrateur livré avec ce
+document l'applique à un petit service Python, à sa page web et à sa base
+PostgreSQL, sur GitHub Actions. L'annexe C donne les résultats, des extraits
+et un exemple pour GitLab.
 
 ### 3.4 Ce qui change pour les étapes actuelles
 
@@ -393,7 +371,7 @@ exemple pour GitLab.
 | S03, préparation manuelle de la release (1 h) | Version et changelog créés par le pipeline |
 | S04 à S06, build, unit tests, publication (Jenkins, Artifactory) | GitLab CI et registry de GitLab |
 | S07, message à l'Integration Team | Supprimé : le pipeline enchaîne |
-| S08, deployment manuel en intégration (1 h) | Ansible, automatique |
+| S08, déploiement manuel en intégration (1 h) | Ansible, automatique |
 | S09, integration tests manuels (2 h) | Tests automatisés ; les tests manuels restants diminuent au fil de J2 |
 | S10, message à la Production Team, puis cinq approbations | Supprimé : revue selon le risque et pipeline vert |
 | S11, release manuelle (1 h) | Ansible, déclenché par une personne |
@@ -402,38 +380,37 @@ exemple pour GitLab.
 
 **Dépendances.**
 
-- Les versions sont figées par un fichier de verrouillage, versionné avec
-  le code : le même commit donne toujours le même build.
-- Chaque version livrée a son SBOM (Software Bill of Materials, liste de
-  ses composants), au format CycloneDX. Quand une faille est publiée, on
-  sait aussitôt quelles versions sont touchées.
-- Renovate (AGPL-3.0, auto-hébergé) ouvre une merge request pour chaque
-  mise à jour. Elle passe les mêmes contrôles qu'un changement humain.
+- Les versions sont figées par un fichier de verrouillage, versionné avec le
+  code : le même commit donne toujours le même build.
+- Chaque version livrée a son SBOM (Software Bill of Materials), au format
+  CycloneDX. Quand une faille est publiée, on sait aussitôt quelles versions
+  sont touchées.
+- Renovate (AGPL-3.0, auto-hébergé) ouvre une merge request pour chaque mise à
+  jour. Elle passe les mêmes contrôles qu'un changement humain.
 
 **Environnements.**
 
 | | Intégration | Production |
 |---|---|---|
-| Deployment | Automatique après la fusion | Déclenché par une personne |
+| Déploiement | Automatique après la fusion | Déclenché par une personne |
 | Qui peut le lancer | Le pipeline | Les personnes autorisées à fusionner dans la main branch |
 | Données | Fictives ou anonymisées, jamais une copie brute de la production | Réelles |
 | Configuration | `inventories/integration` | `inventories/production` |
 | Horaires | Arrêtée hors des heures de travail | En continu |
 
 Les environnements protégés de GitLab demandent l'édition Premium. Dans
-l'édition gratuite, la protection vient de trois réglages : la main
-branch protégée, car lancer un job manuel demande le droit d'y fusionner
-([GitLab, manual jobs](https://docs.gitlab.com/ci/jobs/job_control/)) ; un
-runner réservé aux branches protégées ; et une seule mise à jour à la
-fois par environnement
-([resource group](https://docs.gitlab.com/ci/resource_groups/)).
+l'édition gratuite, trois réglages les remplacent : la main branch protégée,
+car lancer un job manuel demande le droit d'y fusionner
+([manual jobs](https://docs.gitlab.com/ci/jobs/job_control/)) ; un runner
+réservé aux branches protégées ; une seule mise à jour à la fois par
+environnement ([resource group](https://docs.gitlab.com/ci/resource_groups/)).
 
-**Bases de données.** Un retour arrière réinstalle l'ancienne
-application, mais ne remet pas la base dans son état d'avant. Une
-migration reste donc compatible avec la version précédente : on ajoute
-d'abord, on bascule ensuite, on supprime dans une version ultérieure
-([Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)).
-Un backup est vérifié avant chaque migration.
+**Bases de données.** Un rollback réinstalle l'ancienne application, mais ne
+remet pas la base dans son état d'avant. Une migration reste donc compatible
+avec la version précédente : on ajoute d'abord, on bascule ensuite, on
+supprime dans une version ultérieure
+([Parallel Change](https://martinfowler.com/bliki/ParallelChange.html)). Un
+backup est vérifié avant chaque migration.
 
 ### 3.6 Intégration avec l'existant
 
@@ -450,30 +427,26 @@ Un backup est vérifié avant chaque migration.
 1. **Le pilote : l'interface de GlossaLearn.** Pas de base de données, et un
    expert dans l'équipe.
 2. **GlossaFlow** : l'interface, puis les deux services. C'est là que les
-   délais de deployment pèsent le plus ; son équipe, sans expert, profite
-   de l'expérience du pilote.
+   délais de déploiement pèsent le plus ; son équipe, sans expert, profite de
+   l'expérience du pilote.
 3. **Les deux services de GlossaLearn**, reliés à MongoDB.
 
-Pour chaque application, l'ancienne chaîne n'est retirée qu'après une
-release et un retour arrière réussis avec la nouvelle.
+Pour chaque application, l'ancienne chaîne n'est retirée qu'après une release
+et un rollback réussis avec la nouvelle.
 
 ## 4. Plan de mise en œuvre
 
-<!-- Consigne du modèle : séquencement des actions avec un calendrier
-prévisionnel ; responsabilités par étape (qui fait quoi) ; ressources
-nécessaires (humaines, techniques, budgétaires) ; indicateurs de succès
-pour chaque étape clé. -->
+Ce plan applique la feuille de route de la proposition (section 4.4).
 
-Ce plan applique la feuille de route de la proposition de processus
-DevOps (section 4.4). Les durées et les charges sont des **estimations de
-départ**, à corriger avec les équipes à la fin de chaque jalon. L'annexe B
-donne la référence de chaque valeur retenue, ou signale qu'il n'y en a
-pas.
+**Que valent ces chiffres ?** Les valeurs de départ viennent des documents de
+GlossaPro. Les durées et les charges sont des **estimations**, que rien ne
+permet de vérifier aujourd'hui : elles sont corrigées avec les équipes à la
+fin de chaque jalon. L'annexe B donne la référence de chaque autre valeur
+retenue, ou signale qu'il n'y en a pas.
 
 ### 4.1 Calendrier prévisionnel
 
-Les mois sont relatifs : le mois 1 commence quand la direction valide la
-proposition.
+Le mois 1 commence quand la direction valide la proposition.
 
 ```mermaid
 gantt
@@ -504,22 +477,27 @@ gantt
     Formation                          :2001-01-01, 2001-12-31
 ```
 
+**Description du schéma.** Les cinq jalons se suivent sur 12 mois. Les backups
+et le monitoring (mois 2 et 3) sont prêts avant la migration des applications
+(mois 5 à 7). Jenkins et Artifactory s'arrêtent au mois 8, quand tout a migré.
+La formation couvre toute la période.
+
 | Jalon | Mois | Ce qui doit être prêt avant de commencer |
 |---|---|---|
 | J0 · Quick wins et urgences | 1 | Accord de la direction ; référents nommés |
 | J1 · Protéger | 2 et 3 | RTO et RPO fixés ; capacité des serveurs connue ; matériel de backup disponible |
-| J2 · Accélérer | 4 à 7 | Restore réussi : on ne touche pas aux deployments sans backup testé |
+| J2 · Accélérer | 4 à 7 | Restore réussi : on ne touche pas aux déploiements sans backup testé |
 | J3 · Regrouper et fiabiliser | 8 à 10 | Toutes les applications migrées dans GitLab CI ; capacité suffisante pour doubler les services |
 | J4 · Transformer | 11 et 12 | Serveurs décrits dans Ansible ; hyperviseur ou cloud pilotable par API, sinon OpenTofu est reporté |
 
-Un jalon se termine quand ses critères de sortie sont atteints, pas quand
-la date est passée. En cas de retard, la suite est décalée.
+Un jalon se termine quand ses critères de sortie sont atteints, pas quand la
+date est passée. En cas de retard, la suite est décalée.
 
 ### 4.2 Responsabilités
 
-La matrice RACI indique, pour chaque étape, qui **réalise** (R), qui
-**rend compte** du résultat (A, *accountable*), qui est **consulté** (C)
-et qui est **informé** (I). Il y a un seul A par ligne.
+La matrice RACI indique, pour chaque étape, qui **réalise** (R), qui **rend
+compte** du résultat (A, *accountable*), qui est **consulté** (C) et qui est
+**informé** (I). Il y a un seul A par ligne.
 
 | Jalon | Étape | Maryam Karim | Diego | Expert DevOps | Équipe plateforme | Référents Ops | Équipes produit |
 |---|---|---|---|---|---|---|---|
@@ -540,52 +518,46 @@ et qui est **informé** (I). Il y a un seul A par ligne.
 | Tous | Valider le passage au jalon suivant | I | A | R | C | C | C |
 | Tous | Budget et achats | A | R | C | C | — | — |
 
-L'Expert DevOps, rattaché à Diego, pilote la transformation ; un
-suppléant, nommé en J0 dans l'équipe plateforme, peut prendre le relais.
-Les équipes restent responsables de ce qu'elles garderont ensuite : le
-pipeline et les serveurs pour l'équipe plateforme, les applications pour
-les équipes produit.
-
-Dans l'équipe plateforme, le référent sécurité suit les failles et les
-secrets. Chaque tâche critique a toujours deux personnes capables de la
-faire.
+L'Expert DevOps, rattaché à Diego, pilote la transformation ; un suppléant,
+nommé en J0 dans l'équipe plateforme, peut prendre le relais. Les équipes
+restent responsables de ce qu'elles garderont ensuite : le pipeline et les
+serveurs pour l'équipe plateforme, les applications pour les équipes produit.
+Chaque tâche critique a toujours deux personnes capables de la faire.
 
 ### 4.3 Ressources
 
-**Ressources humaines.** Une journée (j) est le travail d'une personne
-pendant un jour. Le pourcentage compare la charge au temps disponible.
+**Ressources humaines.** Une journée (j) est le travail d'une personne pendant
+un jour. Le pourcentage compare la charge au temps disponible.
 
 | Jalon | Équipe plateforme | Référents Ops | Équipes produit | Total |
 |---|---|---|---|---|
-| J0 | 22 j (73 %) | 10 j (62 %) | 24 j (86 %) | 56 j |
+| J0 | 22 j (73 %) | 10 j (63 %) | 24 j (86 %) | 56 j |
 | J1 | 49 j (82 %) | 22 j (69 %) | 17 j (30 %) | 88 j |
-| J2 | 94 j (78 %) | 25 j (39 %) | 98 j (87 %) | 217 j |
+| J2 | 94 j (78 %) | 25 j (39 %) | 98 j (88 %) | 217 j |
 | J3 | 45 j (50 %) | 17 j (35 %) | 57 j (68 %) | 119 j |
-| J4 | 45 j (75 %) | 14 j (44 %) | 7 j (12 %) | 66 j |
+| J4 | 45 j (75 %) | 14 j (44 %) | 7 j (13 %) | 66 j |
 | **Total** | **255 j** | **88 j** | **203 j** | **546 j** |
 
-- **Hypothèses.** Temps réservé au projet : 50 % pour les 3 personnes de
-  l'équipe plateforme, 40 % pour les 2 référents Ops, 10 % pour les
-  14 membres des équipes produit, sur 20 jours par mois. Le détail par
-  action est en annexe A.
-- **Marge.** La charge représente 61 % du temps disponible. Le reste
-  couvre les congés, les incidents et les erreurs d'estimation.
+- **Calcul du temps disponible.** 50 % du temps des 3 personnes de l'équipe
+  plateforme, 40 % pour les 2 référents Ops et 10 % pour les 14 membres des
+  équipes produit, sur 20 jours par mois : 74 j par mois, soit 888 j en
+  12 mois. Ces parts sont des hypothèses, à valider avec Diego.
+- **Marge.** La charge représente 61 % de ce temps. Le reste couvre les
+  congés, les incidents et les erreurs d'estimation.
 - **Fourchette.** Au début d'un projet, une estimation n'est qu'un ordre de
-  grandeur, précis entre − 25 % et + 75 % (PMBOK Guide). Les 546 j
-  représentent donc de 410 à 955 j environ. Dans le cas le plus
-  défavorable, l'équipe plateforme aurait besoin d'environ 15 mois au lieu
-  de 12 : J4 serait alors reporté, et J0 à J3 tiendraient en un peu plus
-  de 12 mois.
-- **Formation.** Elle est comprise dans le total : 93 j.
-- **Points de tension.** L'équipe plateforme dépasse 70 % en J0, J1, J2 et
-  J4 ; les équipes produit dépassent 85 % en J0 et J2. En cas de retard,
-  on décale une action ; on ne réduit pas les tests.
-- **Contrôle du périmètre.** Les besoins *Must have* prennent 51 % de
-  l'effort. Le seuil d'environ 60 % conseillé par le DSDM (rapport,
-  section 3.1) est respecté.
+  grandeur, précis entre − 25 % et + 75 % (PMBOK Guide) : de 410 à 955 j
+  environ. Au pire, l'équipe plateforme aurait besoin d'environ 15 mois : J4
+  serait reporté, et J0 à J3 tiendraient en un peu plus de 12 mois.
+- **Points de tension.** L'équipe plateforme dépasse 70 % en J0, J1, J2 et J4 ;
+  les équipes produit dépassent 85 % en J0 et J2. En cas de retard, on décale
+  une action ; on ne réduit pas les tests.
+- **Contrôle du périmètre.** Les besoins *Must have* (B1 à B5) prennent 280 j,
+  soit 51 % de l'effort : moins que le seuil d'environ 60 % conseillé par le
+  DSDM (rapport, section 3.1).
 
-Le pilotage n'est pas compris dans ce total : l'Expert DevOps mène la
-transformation, et Diego y consacre environ 2 jours par mois (hypothèse).
+La formation est comprise (93 j). Le pilotage ne l'est pas : l'Expert DevOps
+mène la transformation, et Diego y consacre environ 2 jours par mois
+(hypothèse). Le détail par action est en annexe A.
 
 **Ressources techniques.**
 
@@ -600,12 +572,8 @@ transformation, et Diego y consacre environ 2 jours par mois (hypothèse).
 | `WFR-002` et les seconds exemplaires | Redondance | J3 |
 | `INT-BAO` | OpenBao | J4 |
 
-Un inventaire de la capacité des 4 serveurs physiques est donc nécessaire
-dès J0. L'arrêt de Jenkins et d'Artifactory ne libère de la place qu'en
-J3.
-
-**Budget.** Les outils retenus sont gratuits dans l'édition choisie. Les
-achats ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
+**Budget.** Les outils retenus sont gratuits dans l'édition choisie. Les achats
+ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
 
 | À chiffrer | Jalon | Nécessité |
 |---|---|---|
@@ -622,11 +590,12 @@ achats ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
 | Jalon | Indicateur | Départ | Attendu à la fin du jalon | Mesuré par |
 |---|---|---|---|---|
 | J0 | Failles urgentes ouvertes | 5 | 0 | Nouvelle analyse de sécurité |
+| J0 | Fréquence des déploiements | Non documentée | Valeur de départ connue, cible fixée avec la direction | Historique des releases, puis GitLab |
 | J0 | Délai d'approbation | 24 h en moyenne | Objectif fixé avec la direction | GitLab |
 | J1 | Restore testé | Aucun test décrit | Réussi pour PostgreSQL et MongoDB, depuis les deux copies | Compte rendu du test |
 | J1 | Perte de données possible sur PostgreSQL | 3 % des transactions de 24 h perdues lors d'un incident | Environ 1 minute | Âge de la dernière archive |
 | J1 | Détection d'un incident | 1 h | Quelques minutes | Alertmanager |
-| J2 | Durée d'un deployment | 8 h | 2 h | GitLab CI |
+| J2 | Durée d'un déploiement | 8 h | 2 h | GitLab CI |
 | J2 | Tests automatisés | 40 % | 80 % | Rapports de tests |
 | J2 | Applications dans GitLab CI | 0 sur 6 | 6 sur 6 | GitLab |
 | J3 | Disponibilité de GlossaLearn | 85 % pendant une campagne | 99,5 % sur 30 jours | Prometheus |
@@ -634,21 +603,19 @@ achats ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
 | J3 | Outils à maintenir dans la chaîne | Jenkins et Artifactory en plus de GitLab | Les deux arrêtés | Inventaire |
 | J4 | Secrets de production dans OpenBao | 0 % | 100 % | Inventaire des secrets |
 
-Le temps de traitement de GlossaFlow (15 min pour 5 visées) n'est pas
-promis ici : doubler le service aide à absorber les pics, mais la cause
-de la lenteur n'est pas connue. Les métriques de J1 serviront à la
-trouver.
+La fréquence des déploiements n'est donnée dans aucun document, alors que
+GlossaPro déploie déjà. Elle se relève en J0 dans l'historique des releases ;
+la cible est fixée ensuite.
+
+Le temps de traitement de GlossaFlow (15 min pour 5 visées) n'est pas promis
+ici, car la cause de la lenteur n'est pas connue. Les métriques de J1
+serviront à la trouver.
 
 ## 5. Gestion et sécurisation des données
 
-<!-- Consigne du modèle : gestion des secrets et des credentials (outils,
-pratiques) ; contrôle des accès et principe du moindre privilège ;
-sécurisation des configurations (chiffrement, rotation des secrets) ;
-recommandations pour la résilience et la continuité de service. -->
-
-Trois références guident cette section : le RGPD, l'ANSSI (guide
-d'hygiène informatique, fiches « DevSecOps » et « IT backup ») et le NIST
-Cybersecurity Framework 2.0, utilisé comme liste de contrôle.
+Trois références guident cette section : le RGPD, l'ANSSI (guide d'hygiène
+informatique, fiches « DevSecOps » et « IT backup ») et le NIST Cybersecurity
+Framework 2.0, utilisé comme liste de contrôle (annexe D.3).
 
 ### 5.1 Données à protéger
 
@@ -667,10 +634,9 @@ traitements et la durée de conservation des données des clients.
 
 ### 5.2 Secrets et credentials
 
-**Principe : personne ne se transmet un mot de passe.** Une application ou
-un pipeline reçoit seulement les secrets dont il a besoin, au moment où
-il en a besoin. Une personne qui doit intervenir utilise son propre
-compte, pas un mot de passe partagé.
+**Principe : personne ne se transmet un mot de passe.** Une application ou un
+pipeline reçoit seulement les secrets dont il a besoin, au moment où il en a
+besoin. Une personne qui intervient utilise son propre compte.
 
 | | De J0 à J3 | À partir de J4 |
 |---|---|---|
@@ -679,7 +645,7 @@ compte, pas un mot de passe partagé.
 | Trace des accès | Limitée aux jobs | Chaque lecture est enregistrée |
 | Limite | Une personne qui peut modifier le pipeline peut détourner un secret : toute modification du pipeline est relue par un référent Ops | Un outil de plus à maintenir et à sauvegarder |
 
-Le schéma montre le trajet d'un secret à partir de J4 :
+Le trajet d'un secret à partir de J4 :
 
 ```mermaid
 sequenceDiagram
@@ -698,32 +664,33 @@ sequenceDiagram
   Note over App: Lit ses secrets<br/>au démarrage
 ```
 
-- **Pas de premier mot de passe à cacher.** GitLab donne à chaque job un
-  token d'identité signé, disponible dans l'édition gratuite
-  ([GitLab, ID tokens](https://docs.gitlab.com/ci/secrets/id_token_authentication/)).
-  OpenBao le vérifie ; aucun mot de passe d'OpenBao n'est rangé dans
-  GitLab.
-- **Ouverture du coffre.** Au démarrage, OpenBao est scellé : il faut
-  réunir plusieurs parts d'une clé pour l'ouvrir
-  ([OpenBao, seal](https://openbao.org/docs/concepts/seal/)). Proposition :
-  5 parts confiées à 5 personnes, dont 3 sont nécessaires : c'est le
-  réglage par défaut d'OpenBao. Ces parts servent seulement à ouvrir le
-  coffre, pas à lire chaque secret.
-- **Coffre en panne.** Les applications continuent de fonctionner, car
-  leur configuration est déjà sur leur serveur. Seules les releases
-  attendent.
-- **Traces.** OpenBao enregistre toutes les requêtes et masque les valeurs
-  sensibles ([audit](https://openbao.org/docs/audit/)). Les tâches
-  Ansible qui manipulent un secret utilisent `no_log: true`.
+**Description du schéma.** GitLab donne au job de release un token d'identité
+signé. Le runner protégé le présente à OpenBao, qui vérifie le projet, la
+branch et les droits, puis remet les secrets de cette seule application, avec
+un accès de courte durée. L'accès est enregistré sans la valeur du secret.
+Ansible écrit enfin un fichier de configuration que l'application est seule à
+pouvoir lire.
+
+- **Aucun mot de passe d'OpenBao dans GitLab.** Le token d'identité suffit ; il
+  existe dans l'édition gratuite
+  ([ID tokens](https://docs.gitlab.com/ci/secrets/id_token_authentication/)).
+- **Ouverture du coffre.** Au démarrage, OpenBao est scellé
+  ([seal](https://openbao.org/docs/concepts/seal/)) : 3 personnes sur 5
+  doivent donner leur part de la clé. C'est le réglage par défaut.
+- **Coffre en panne.** Les applications continuent de fonctionner ; seules les
+  releases attendent.
+- **Traces.** OpenBao enregistre toutes les requêtes
+  ([audit](https://openbao.org/docs/audit/)). Les tâches Ansible qui
+  manipulent un secret utilisent `no_log: true`.
 
 **Si un secret est publié par erreur**, l'ordre compte :
 
 1. le révoquer et en créer un nouveau ;
 2. chercher dans les logs s'il a été utilisé ;
-3. le retirer du code ; le supprimer de l'historique de Git ne suffit
-   pas, car il a pu être copié ;
-4. écrire un post-mortem, et prévenir la CNIL si des données
-   personnelles ont pu être lues (section 5.6).
+3. le retirer du code ; le supprimer de l'historique de Git ne suffit pas, car
+   il a pu être copié ;
+4. écrire un post-mortem, et prévenir la CNIL si des données personnelles ont
+   pu être lues (section 5.6).
 
 ### 5.3 Accès et moindre privilège
 
@@ -738,21 +705,16 @@ Chacun reçoit les droits nécessaires à son travail, et pas davantage.
 | Runner protégé (`INT-ANS`) | Exécute les jobs de la main branch | Seul compte automatique autorisé à les modifier | Ceux de l'application livrée, le temps du job | Aucun |
 | Application | — | Son propre compte système | Les siens | Sa base seulement, sans droits d'administration |
 
-Règles communes :
-
-- **Comptes nominatifs**, pour savoir qui a fait quoi (ANSSI, mesure 8),
-  et 2FA (deux facteurs d'authentification) obligatoire dans GitLab.
+- **Comptes nominatifs** (ANSSI, mesure 8) et 2FA obligatoire dans GitLab.
   Grafana et OpenBao utilisent la connexion de GitLab : un seul compte à
   fermer lors d'un départ.
 - **Accès temporaires.** Un accès exceptionnel a une date de fin.
-- **Accès de secours.** Un compte d'urgence existe si GitLab ou OpenBao
-  est en panne. Il est gardé sous enveloppe scellée ; son usage déclenche
-  une alerte et un post-mortem.
-- **Revue des droits** chaque trimestre. La CNIL demande au moins une
-  revue par an
-  ([CNIL, habilitations](https://www.cnil.fr/fr/securite-gerer-les-habilitations)).
-- **Départ ou changement de poste** : droits retirés le jour même, et
-  secrets connus de la personne changés.
+- **Accès de secours.** Un compte d'urgence, sous enveloppe scellée, sert si
+  GitLab ou OpenBao est en panne ; son usage déclenche une alerte.
+- **Revue des droits** chaque trimestre ; la CNIL en demande au moins une par
+  an ([habilitations](https://www.cnil.fr/fr/securite-gerer-les-habilitations)).
+- **Départ ou changement de poste** : droits retirés le jour même, et secrets
+  connus de la personne changés.
 
 ### 5.4 Configurations : chiffrement et rotation
 
@@ -765,15 +727,8 @@ Règles communes :
 | Backups | AES-256 avec pgBackRest ; chiffrement avant copie pour MongoDB | Désactivé par défaut dans pgBackRest |
 | À long terme | Inventaire des algorithmes (J4) | Prépare le passage à la cryptographie post-quantique (rapport, section 2.4) |
 
-Sources : [PostgreSQL, encryption
-options](https://www.postgresql.org/docs/current/encryption-options.html),
-[MongoDB, encryption at
-rest](https://www.mongodb.com/docs/manual/core/security-encryption-at-rest/),
-[pgBackRest, configuration](https://pgbackrest.org/configuration.html).
-
-**Rotation des secrets.** Renouveler un secret limite la durée pendant
-laquelle une fuite non détectée est utilisable. Les références de ces
-fréquences sont en annexe B.
+**Rotation des secrets.** Renouveler un secret limite la durée pendant laquelle
+une fuite non détectée est utilisable. Les références sont en annexe B.
 
 | Secret | Fréquence | Comment |
 |---|---|---|
@@ -790,15 +745,10 @@ illisibles.
 
 **Configurations sûres.** Les rôles Ansible ferment les ports inutiles,
 changent les mots de passe par défaut et appliquent les mises à jour de
-sécurité. Une modification faite à la main sur un serveur est détectée par
-une exécution à blanc planifiée (`--check --diff`), puis corrigée.
+sécurité. Une modification faite à la main est détectée par une exécution à
+blanc planifiée, puis corrigée.
 
 ### 5.5 Durées de conservation et espace disque
-
-Les métriques et les logs ne répondent pas aux mêmes règles : une
-métrique est un nombre (charge d'un serveur), un log raconte un événement
-et peut contenir des données personnelles. Les références sont en
-annexe B.
 
 | Donnée | Durée proposée | Pourquoi |
 |---|---|---|
@@ -808,28 +758,18 @@ annexe B.
 | Backups en ligne | 31 jours, à valider par la direction | Revenir avant une erreur découverte tard |
 | Artifacts de la CI | 7 jours | Les versions livrées sont dans le registry, pas dans les artifacts |
 
-**Espace disque des métriques.** Prometheus donne une formule : durée en
-secondes × mesures par seconde × 1 à 2 octets
-([stockage](https://prometheus.io/docs/prometheus/latest/storage/)). Avec
-une hypothèse de 30 000 séries relevées toutes les 30 secondes, soit
-1 000 mesures par seconde, 13 mois occupent **environ 35 à 70 Go**. Le
-volume réel est mesuré en J1.
-
 **Pour ne pas remplir les disques :**
 
 - une taille maximale est fixée dans Prometheus
-  (`--storage.tsdb.retention.size`) : les mesures les plus anciennes sont
-  supprimées en premier ;
-- la suppression des logs est activée dans Loki : par défaut, il les garde
+  (`--storage.tsdb.retention.size`) ; 13 mois de métriques demandent environ
+  35 à 70 Go (hypothèse et calcul en annexe B) ;
+- la suppression des logs est activée dans Loki, qui les garde par défaut
   [sans limite de durée](https://grafana.com/docs/loki/latest/operations/storage/retention/) ;
-- les mesures inutiles ne sont pas collectées ;
 - une alerte part quand un disque est rempli à 80 %.
 
 Les logs ne contiennent ni mot de passe, ni texte de client.
 
 ### 5.6 Résilience et continuité de service
-
-**Que faire, selon l'incident ?**
 
 | Incident | Réponse | Perte de données visée |
 |---|---|---|
@@ -841,108 +781,47 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 | Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
 | Fuite de données personnelles | Bloquer l'accès, changer les secrets, garder les logs ; notifier la CNIL dans les 72 h s'il y a un risque, et les personnes concernées si ce risque est élevé ([CNIL](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles)) | — |
 
-Le délai visé est d'une heure (RTO, hypothèse à valider) pour les
-incidents courants. Après un ransomware, il sera plus long : le premier
-exercice donnera une valeur réaliste. Pendant une attaque DDoS, il dépend
-aussi de l'opérateur : ses contacts d'urgence sont notés à l'avance.
-
-**Ransomware : les étapes, dans l'ordre.** Elles suivent les conseils de
-[Cybermalveillance.gouv.fr](https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/rancongiciels-ransomwares)
-et de
-[l'ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/anssi-guide-attaques_par_rancongiciels_tous_concernes-v1.0.pdf).
-
-1. **Isoler.** Couper Internet et débrancher du réseau les serveurs
-   touchés, en commençant par protéger `INT-BAK`. Ne pas éteindre les
-   machines : leur mémoire contient des preuves.
-2. **Organiser la réponse.** Diego réunit les personnes concernées et
-   ouvre un registre des événements. La rançon n'est pas payée : rien ne
-   garantit de récupérer les données.
-3. **Garder les preuves et porter plainte**, avant toute réinstallation. Le
-   délai est de 72 h pour être indemnisé par une assurance cyber.
-4. **Notifier la CNIL dans les 72 h** s'il y a un risque pour les personnes,
-   **même sans fuite constatée** : des données personnelles devenues
-   inaccessibles sont déjà une violation
-   ([CNIL](https://www.cnil.fr/fr/violations-de-donnees-personnelles-les-regles-suivre)).
-   Informer aussi les clients de l'interruption.
-5. **Trouver l'entrée de l'attaquant et la fermer**, sinon l'attaque
-   recommence.
-6. **Reconstruire.** Réinstaller les systèmes depuis une source sûre, puis
-   appliquer Ansible avec la copie du dépôt `infrastructure`.
-7. **Vérifier, puis restaurer** : depuis `INT-BAK` s'il est intact, sinon
-   depuis la copie hors ligne. Choisir un backup antérieur à l'intrusion.
-8. **Changer tous les secrets**, rouvrir le service, puis écrire le
-   post-mortem.
-
-**Ce que contient la copie hors ligne.** Si tous les serveurs sont
-chiffrés, GitLab l'est aussi : le code, les paquets et les rôles Ansible
-doivent donc s'y trouver, pas seulement les bases.
-
-| Contenu | Pourquoi |
-|---|---|
-| Bases PostgreSQL et MongoDB | Données des clients |
-| GitLab : dépôts, paquets, `gitlab-secrets.json` et `gitlab.rb` | Code, versions livrées et rôles Ansible |
-| OpenBao, à partir de J4 | Secrets, illisibles sans les parts de la clé |
-| Logs de sécurité | Enquête, même si `INT-MON` est détruit |
-| Procédures et liste des contacts | Utilisables quand tout est arrêté |
-
-La clé de chiffrement n'est jamais sur le même support. Proposition : une
-copie par semaine au moins. Cet intervalle est la perte maximale si
-`INT-BAK` est détruit lui aussi : la direction fixe donc la fréquence
-définitive.
+Le délai visé est d'une heure (RTO, hypothèse à valider) pour les incidents
+courants. Après un ransomware, il sera plus long : le premier exercice donnera
+une valeur réaliste. Pendant une attaque DDoS, il dépend aussi de l'opérateur.
 
 **Recommandations.**
 
 1. **Séparer les backups de la production** : réseau distinct, comptes
-   d'administration dédiés et nominatifs (ANSSI, fiche « IT backup »). Une
-   personne qui prend le contrôle de la production ne doit pas pouvoir
-   effacer les backups.
-2. **Écrire l'ordre de redémarrage** : réseau ; serveur de backup et
-   `INT-ANS` ; GitLab et OpenBao, qui portent le code et les secrets ;
-   bases de données ; services ; interfaces ; autres outils.
-3. **S'exercer** : un restore automatique chaque semaine, un restore
-   depuis la copie hors ligne chaque trimestre, et une fois par an la
-   simulation d'une panne complète.
-4. **Garder les procédures accessibles** quand le SI est arrêté : une copie
-   imprimée et une copie hors ligne, avec les numéros des personnes à
-   joindre.
+   d'administration dédiés (ANSSI, fiche « IT backup »). Une personne qui prend
+   le contrôle de la production ne doit pas pouvoir effacer les backups.
+2. **Garder une copie hors ligne**, renouvelée chaque semaine au moins. C'est
+   la perte maximale si le serveur de backup est détruit lui aussi : la
+   direction fixe la fréquence définitive.
+3. **Écrire l'ordre de redémarrage** : réseau ; serveur de backup et `INT-ANS` ;
+   GitLab et OpenBao ; bases de données ; services ; interfaces ; autres
+   outils.
+4. **S'exercer** : un restore automatique chaque semaine, un restore depuis la
+   copie hors ligne chaque trimestre, une panne complète simulée chaque année.
+5. **Garder les procédures accessibles** quand le SI est arrêté : une copie
+   imprimée et une copie hors ligne, avec les numéros à joindre.
 
-**Contrôle de couverture.** Les six fonctions du
-[NIST CSF 2.0](https://www.nist.gov/cyberframework) ont toutes une
-réponse :
-
-| Fonction | Réponse chez GlossaPro |
-|---|---|
-| Govern (gouverner) | Responsabilités (section 4.2), RTO et RPO validés par la direction |
-| Identify (identifier) | Données à protéger (5.1), inventaire des serveurs, SBOM |
-| Protect (protéger) | Secrets, accès, chiffrement (5.2 à 5.4) |
-| Detect (détecter) | Contrôles du pipeline, logs, alertes (3.3 et 5.5) |
-| Respond (répondre) | Procédures par incident, post-mortem |
-| Recover (rétablir) | Backups, restore, exercices |
+La procédure contre un ransomware et le contenu de la copie hors ligne sont en
+annexe D.
 
 ## 6. Conclusion
 
-<!-- Consigne du modèle : résumer les choix techniques et les bénéfices
-attendus ; prochaines étapes et points de vigilance pour la mise en œuvre.
-À rédiger en dernier. -->
-
-**Choix techniques et bénéfices attendus.**
+**Choix techniques et bénéfices attendus.** Ces bénéfices sont des objectifs :
+les indicateurs de la section 4.4 diront s'ils sont atteints.
 
 | Choix | Bénéfice attendu |
 |---|---|
-| GitLab pour le code, le pipeline et les paquets | Deux outils de moins à maintenir et plus de passage de relais manuel ; deployment en 2 h au lieu de 8 h |
+| GitLab pour le code, le pipeline et les paquets | Deux outils de moins à maintenir et plus de passage de relais manuel ; déploiement en 2 h au lieu de 8 h |
 | Un seul build, contrôlé à chaque étape | Les défauts et les failles sont vus avant la production |
 | Ansible et un seul runner autorisé à modifier les serveurs | Des environnements identiques et un seul chemin vers la production |
 | Backups en continu, règle 3-2-1, restore testé | Perte visée d'environ une minute pour PostgreSQL |
 | Prometheus, Grafana et Loki | Un incident signalé en quelques minutes au lieu d'une heure |
 | Secrets dans GitLab, puis dans OpenBao | Aucun mot de passe dans le code ni transmis entre collègues |
 
-Ces bénéfices sont des objectifs : les indicateurs de la section 4.4
-diront s'ils sont atteints.
-
 **Prochaines étapes.**
 
-1. Confirmer les hypothèses : édition de GitLab, capacité des serveurs,
-   API gateway, protection anti-DDoS de l'opérateur.
+1. Confirmer les hypothèses : édition de GitLab, capacité des serveurs, API
+   gateway, protection anti-DDoS de l'opérateur.
 2. Corriger les 5 failles urgentes et lancer les quick wins (J0).
 3. Revoir l'estimation des charges avec les équipes.
 4. Préparer le matériel de backup pour J1.
@@ -951,25 +830,22 @@ diront s'ils sont atteints.
 
 - **GitLab devient indispensable.** Une panne bloque les livraisons : son
   backup et son test de restore font partie de J1.
-- **L'équipe plateforme est la plus sollicitée.** Mieux vaut décaler une
-  action que réduire les tests.
-- **La capacité des serveurs n'est pas connue.** Elle conditionne les
-  nouveaux outils et le doublement des services.
-- **Un retour arrière ne remet pas la base de données dans son état
-  d'avant.** Chaque migration reste compatible avec la version précédente.
-- **Les fins de support changent.** Les versions des outils sont relues
-  chaque trimestre.
+- **L'équipe plateforme est la plus sollicitée.** Mieux vaut décaler une action
+  que réduire les tests.
+- **La capacité des serveurs n'est pas connue.** Elle conditionne les nouveaux
+  outils et le doublement des services.
+- **Un rollback ne remet pas la base de données dans son état d'avant.** Chaque
+  migration reste compatible avec la version précédente.
+- **Les fins de support changent.** Les versions des outils sont relues chaque
+  trimestre.
 
 ## Annexes
-
-<!-- Consigne du modèle : schémas détaillés, extraits de configuration,
-exemples de pipelines, références techniques. -->
 
 ### Annexe A. Détail de l'estimation des charges
 
 Estimations de départ, en jours de travail, à corriger avec les équipes
-(hypothèses : section 4.3). Les besoins B1 à B14 sont définis dans le
-rapport, section 3.1.
+(hypothèses : section 4.3). Les besoins B1 à B14 sont définis dans le rapport,
+section 3.1.
 
 | Jalon | Action | Besoin | Plateforme | Référents Ops | Équipes produit | Total |
 |---|---|---|---|---|---|---|
@@ -1011,9 +887,9 @@ rapport, section 3.1.
 
 ### Annexe B. Références des valeurs retenues
 
-Deux référentiels servent de repère sans être obligatoires pour
-GlossaPro : les CIS Controls v8.1, bonnes pratiques de sécurité classées
-par priorité, et PCI DSS v4.0.1, la norme des données de carte bancaire.
+Deux référentiels servent de repère sans être obligatoires pour GlossaPro : les
+CIS Controls v8.1, bonnes pratiques de sécurité classées par priorité, et PCI
+DSS v4.0.1, la norme des données de carte bancaire.
 
 | Valeur retenue | Référence | Ce que dit la référence |
 |---|---|---|
@@ -1036,9 +912,22 @@ par priorité, et PCI DSS v4.0.1, la norme des données de carte bancaire.
 | Alerte disque : 80 % | [Prometheus](https://prometheus.io/docs/prometheus/latest/storage/) | Ne pas réserver plus de 80 à 85 % du disque aux métriques |
 
 Les CIS Controls sont publiés par le
-[Center for Internet Security](https://www.cisecurity.org/controls/v8-1),
-PCI DSS par le
+[Center for Internet Security](https://www.cisecurity.org/controls/v8-1), PCI
+DSS par le
 [PCI Security Standards Council](https://www.pcisecuritystandards.org/document_library/).
+
+**Espace disque des métriques.** Prometheus donne une formule : durée en
+secondes × mesures par seconde × 1 à 2 octets
+([stockage](https://prometheus.io/docs/prometheus/latest/storage/)). Avec une
+hypothèse de 30 000 séries relevées toutes les 30 secondes, soit 1 000 mesures
+par seconde, 13 mois occupent environ 35 à 70 Go. Le volume réel est mesuré en
+J1.
+
+**Chiffrement des bases.** Sources :
+[PostgreSQL](https://www.postgresql.org/docs/current/encryption-options.html),
+[MongoDB](https://www.mongodb.com/docs/manual/core/security-encryption-at-rest/),
+[pgBackRest](https://pgbackrest.org/configuration.html).
+
 Sources consultées le 15/12/2026.
 
 ### Annexe C. Démonstrateur, extraits et exemple de pipeline
@@ -1170,3 +1059,64 @@ production:
 | Tests de bout en bout et accessibilité | [Playwright](https://playwright.dev/python/), [axe-core](https://github.com/dequelabs/axe-core) |
 | Versions et commits | [SemVer](https://semver.org/lang/fr/), [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) |
 | SBOM | [CycloneDX](https://cyclonedx.org/) |
+
+### Annexe D. Situations d'urgence et contrôle de couverture
+
+#### D.1 Ransomware : les étapes, dans l'ordre
+
+Elles suivent les conseils de
+[Cybermalveillance.gouv.fr](https://www.cybermalveillance.gouv.fr/tous-nos-contenus/fiches-reflexes/rancongiciels-ransomwares)
+et de
+[l'ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/anssi-guide-attaques_par_rancongiciels_tous_concernes-v1.0.pdf).
+
+1. **Isoler.** Couper Internet et débrancher du réseau les serveurs
+   touchés, en commençant par protéger `INT-BAK`. Ne pas éteindre les
+   machines : leur mémoire contient des preuves.
+2. **Organiser la réponse.** Diego réunit les personnes concernées et
+   ouvre un registre des événements. La rançon n'est pas payée : rien ne
+   garantit de récupérer les données.
+3. **Garder les preuves et porter plainte**, avant toute réinstallation. Le
+   délai est de 72 h pour être indemnisé par une assurance cyber.
+4. **Notifier la CNIL dans les 72 h** s'il y a un risque pour les personnes,
+   **même sans fuite constatée** : des données personnelles devenues
+   inaccessibles sont déjà une violation
+   ([CNIL](https://www.cnil.fr/fr/violations-de-donnees-personnelles-les-regles-suivre)).
+   Informer aussi les clients de l'interruption.
+5. **Trouver l'entrée de l'attaquant et la fermer**, sinon l'attaque
+   recommence.
+6. **Reconstruire.** Réinstaller les systèmes depuis une source sûre, puis
+   appliquer Ansible avec la copie du dépôt `infrastructure`.
+7. **Vérifier, puis restaurer** : depuis `INT-BAK` s'il est intact, sinon
+   depuis la copie hors ligne. Choisir un backup antérieur à l'intrusion.
+8. **Changer tous les secrets**, rouvrir le service, puis écrire le
+   post-mortem.
+
+#### D.2 Contenu de la copie hors ligne
+
+Si un ransomware chiffre tous les serveurs, GitLab l'est aussi : le code, les
+paquets et les rôles Ansible doivent donc être dans cette copie, pas seulement
+les bases.
+
+| Contenu | Pourquoi |
+|---|---|
+| Bases PostgreSQL et MongoDB | Données des clients |
+| GitLab : dépôts, paquets, `gitlab-secrets.json` et `gitlab.rb` | Code, versions livrées et rôles Ansible |
+| OpenBao, à partir de J4 | Secrets, illisibles sans les parts de la clé |
+| Logs de sécurité | Enquête, même si `INT-MON` est détruit |
+| Procédures et liste des contacts | Utilisables quand tout est arrêté |
+
+La clé de chiffrement n'est jamais sur le même support.
+
+#### D.3 Contrôle de couverture
+
+Les six fonctions du [NIST CSF 2.0](https://www.nist.gov/cyberframework) ont
+toutes une réponse :
+
+| Fonction | Réponse chez GlossaPro |
+|---|---|
+| Govern (gouverner) | Responsabilités (section 4.2), RTO et RPO validés par la direction |
+| Identify (identifier) | Données à protéger (5.1), inventaire des serveurs, SBOM |
+| Protect (protéger) | Secrets, accès, chiffrement (5.2 à 5.4) |
+| Detect (détecter) | Contrôles du pipeline, logs, alertes (3.3 et 5.5) |
+| Respond (répondre) | Procédures par incident, post-mortem |
+| Recover (rétablir) | Backups, restore, exercices |
