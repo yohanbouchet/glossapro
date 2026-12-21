@@ -19,8 +19,9 @@ Ce qui freine, c'est la façon de livrer et de surveiller.
 
 **Les causes.** Les équipes Dev et Ops se transmettent le travail par
 messages. Deux personnes portent 43 % du temps mesuré sur la chaîne de
-livraison. Les outils sont mal reliés : 15 % des builds étaient en erreur au
-dernier déploiement.
+livraison. Le savoir repose sur quelques personnes : GlossaFlow n'a qu'une
+personne confirmée par spécialité. Les outils sont mal reliés : 15 % des builds
+étaient en erreur au dernier déploiement.
 
 **Les cinq besoins indispensables.**
 
@@ -230,12 +231,31 @@ rattaché à Maryam Karim (schéma organisationnel, p. 2-3).
 **Risques.**
 
 - **Dépendance à quelques personnes** : un seul expert côté Ops, un seul côté
-  Dev, et deux personnes pour toute l'intégration.
+  Dev, et deux personnes pour toute l'intégration. GlossaFlow est l'équipe la
+  plus fragile (tableau ci-dessous).
 - **Panne sans responsable**, par exemple sur le moteur de traduction.
 - **Erreurs** : six personnes sur dix-neuf débutent, avec des procédures
   manuelles et peu documentées.
-- **Résistance au changement** (hypothèse) : les Ops peuvent craindre de
-  perdre le contrôle de la production.
+- **Résistance au changement** (hypothèse, à vérifier en entretien) : les Ops
+  peuvent craindre de perdre le contrôle de la production.
+
+**Que reste-t-il si la personne la plus expérimentée s'absente ?**
+
+| Compétence | Personnes | Si elle s'absente |
+|---|---|---|
+| Services Python | 0 | Aucun responsable, déjà aujourd'hui |
+| UX de GlossaFlow | 1 confirmée | Plus personne |
+| Backend de GlossaFlow | 1 confirmée, 1 débutante | Une personne débutante, seule |
+| Frontend de GlossaFlow | 1 confirmée, 1 débutante | Une personne débutante, seule |
+| UX de GlossaLearn | 1 confirmée, 1 débutante | Une personne débutante, seule |
+| Backend de GlossaLearn | 1 experte, 1 confirmée, 1 débutante | Une seule personne confirmée |
+| Frontend de GlossaLearn | 2 confirmées, 2 débutantes | Une seule personne confirmée |
+| Intégration | 2 confirmées | Une seule personne pour toute l'intégration |
+| Production | 1 experte, 2 confirmées | Deux personnes confirmées, sans expert |
+
+Ces niveaux viennent du schéma organisationnel (p. 2). Ils ne disent pas qui
+souhaite apprendre ou transmettre : ce point se demande à chacun (proposition,
+section 3.4).
 
 ### 2.3 Stack technologique
 

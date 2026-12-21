@@ -484,7 +484,7 @@ La formation couvre toute la période.
 
 | Jalon | Mois | Ce qui doit être prêt avant de commencer |
 |---|---|---|
-| J0 · Quick wins et urgences | 1 | Accord de la direction ; référents nommés |
+| J0 · Quick wins et urgences | 1 | Accord de la direction ; équipes informées |
 | J1 · Protéger | 2 et 3 | RTO et RPO fixés ; capacité des serveurs connue ; matériel de backup disponible |
 | J2 · Accélérer | 4 à 7 | Restore réussi : on ne touche pas aux déploiements sans backup testé |
 | J3 · Regrouper et fiabiliser | 8 à 10 | Toutes les applications migrées dans GitLab CI ; capacité suffisante pour doubler les services |
@@ -492,6 +492,28 @@ La formation couvre toute la période.
 
 Un jalon se termine quand ses critères de sortie sont atteints, pas quand la
 date est passée. En cas de retard, la suite est décalée.
+
+**Adapter le calendrier à la vie des équipes.** Au début de chaque jalon, Diego et
+les équipes remplacent les numéros de mois par des dates réelles. Ces règles sont
+des choix de prudence, pas des normes :
+
+- **Disponibilités.** Chaque équipe donne ses dates d'absence, jamais le motif.
+  L'ordre des départs en congés reste fixé par l'entreprise, selon le Code du
+  travail ([L3141-16](https://code.travail.gouv.fr/code-du-travail/l3141-16)).
+- **Étapes risquées** (migration d'une application, arrêt d'un outil, bascule d'une
+  base). Deux personnes formées sont présentes la semaine de l'opération et la
+  suivante.
+- **Périodes à éviter.** Vacances scolaires et fin d'année, car moins de personnes
+  peuvent réagir. Pour GlossaLearn, préparation des examens et campagnes, car
+  l'affluence est forte (rapport annuel, p. 3 et 4).
+- **Démarrage et reprise.** Le projet commence au retour d'une période de congés,
+  pas juste avant. Après chaque période de congés, un point d'équipe court rappelle
+  l'objectif et les procédures.
+
+Exemple : si le mois 1 est janvier, le mois 8 tombe en août. L'arrêt de Jenkins et
+d'Artifactory passe alors en septembre, sans déplacer la fin de J3. Les deux
+services de GlossaLearn ne migrent en juillet que si deux personnes formées sont
+présentes.
 
 ### 4.2 Responsabilités
 
@@ -518,11 +540,13 @@ compte** du résultat (A, *accountable*), qui est **consulté** (C) et qui est
 | Tous | Valider le passage au jalon suivant | I | A | R | C | C | C |
 | Tous | Budget et achats | A | R | C | C | — | — |
 
-L'Expert DevOps, rattaché à Diego, pilote la transformation ; un suppléant,
-nommé en J0 dans l'équipe plateforme, peut prendre le relais. Les équipes
+L'Expert DevOps, rattaché à Diego, pilote la transformation ; un suppléant
+volontaire de l'équipe plateforme peut prendre le relais. Les équipes
 restent responsables de ce qu'elles garderont ensuite : le pipeline et les
 serveurs pour l'équipe plateforme, les applications pour les équipes produit.
-Chaque tâche critique a toujours deux personnes capables de la faire.
+Chaque tâche critique a toujours deux personnes capables de la faire. Les rôles
+sont proposés aux équipes, puis confirmés par Diego ; la liste des suppléants est
+dans la proposition (section 3.1).
 
 ### 4.3 Ressources
 
@@ -531,33 +555,42 @@ un jour. Le pourcentage compare la charge au temps disponible.
 
 | Jalon | Équipe plateforme | Référents Ops | Équipes produit | Total |
 |---|---|---|---|---|
-| J0 | 22 j (73 %) | 10 j (63 %) | 24 j (86 %) | 56 j |
-| J1 | 49 j (82 %) | 22 j (69 %) | 17 j (30 %) | 88 j |
-| J2 | 94 j (78 %) | 25 j (39 %) | 98 j (88 %) | 217 j |
-| J3 | 45 j (50 %) | 17 j (35 %) | 57 j (68 %) | 119 j |
-| J4 | 45 j (75 %) | 14 j (44 %) | 7 j (13 %) | 66 j |
+| J0 | 22 j (77 %) | 10 j (66 %) | 24 j (90 %) | 56 j |
+| J1 | 49 j (86 %) | 22 j (72 %) | 17 j (32 %) | 88 j |
+| J2 | 94 j (82 %) | 25 j (41 %) | 98 j (92 %) | 217 j |
+| J3 | 45 j (53 %) | 17 j (37 %) | 57 j (71 %) | 119 j |
+| J4 | 45 j (79 %) | 14 j (46 %) | 7 j (13 %) | 66 j |
 | **Total** | **255 j** | **88 j** | **203 j** | **546 j** |
 
 - **Calcul du temps disponible.** 50 % du temps des 3 personnes de l'équipe
   plateforme, 40 % pour les 2 référents Ops et 10 % pour les 14 membres des
-  équipes produit, sur 20 jours par mois : 74 j par mois, soit 888 j en
-  12 mois. Ces parts sont des hypothèses, à valider avec Diego.
-- **Marge.** La charge représente 61 % de ce temps. Le reste couvre les
-  congés, les incidents et les erreurs d'estimation.
+  équipes produit, sur 19 jours par mois et par personne, congés et jours fériés
+  déjà retirés (annexe B) : 70 j par mois, soit 844 j en 12 mois. Ces parts sont
+  des hypothèses, à valider avec Diego.
+- **Marge.** La charge représente 65 % de ce temps. Le reste couvre les
+  maladies, les départs, les incidents et les erreurs d'estimation.
+- **Exemple d'absence.** Une personne de l'équipe plateforme absente trois semaines
+  retire 7,5 j au projet. La marge de cette équipe l'absorbe en J1 (8 j) et en J2
+  (20 j) ; en J0 (6,5 j), une action est décalée. Son suppléant prend la main.
 - **Fourchette.** Au début d'un projet, une estimation n'est qu'un ordre de
   grandeur, précis entre − 25 % et + 75 % (PMBOK Guide) : de 410 à 955 j
-  environ. Au pire, l'équipe plateforme aurait besoin d'environ 15 mois : J4
-  serait reporté, et J0 à J3 tiendraient en un peu plus de 12 mois.
-- **Points de tension.** L'équipe plateforme dépasse 70 % en J0, J1, J2 et J4 ;
-  les équipes produit dépassent 85 % en J0 et J2. En cas de retard, on décale
-  une action ; on ne réduit pas les tests.
+  environ. Au pire, l'équipe plateforme aurait besoin de près de 16 mois : J4
+  serait reporté, et J0 à J3 tiendraient en 13 mois environ.
+- **Points de tension.** L'équipe plateforme dépasse 75 % en J0, J1, J2 et J4 ;
+  les équipes produit atteignent 90 % en J0 et 92 % en J2, là où une absence se
+  verra le plus. En cas de retard, on décale une action ; on ne réduit pas les
+  tests.
+- **Premier signal de retard.** Chaque mois, les jours réels sont comparés aux jours
+  prévus, équipe par équipe. L'écart se voit avant la fin du jalon.
 - **Contrôle du périmètre.** Les besoins *Must have* (B1 à B5) prennent 280 j,
   soit 51 % de l'effort : moins que le seuil d'environ 60 % conseillé par le
   DSDM (rapport, section 3.1).
 
-La formation est comprise (93 j). Le pilotage ne l'est pas : l'Expert DevOps
-mène la transformation, et Diego y consacre environ 2 jours par mois
-(hypothèse). Le détail par action est en annexe A.
+La formation des équipes en atelier est comprise (93 j). Ne le sont pas : le
+pilotage par l'Expert DevOps, qui prépare aussi les ateliers, les 2 jours par mois
+environ de Diego (hypothèse) et les formations externes. Les entretiens
+individuels de 30 min prennent moins de 2 j par jalon pour les 19 personnes : ils
+sont pris sur la marge. Le détail par action est en annexe A.
 
 **Ressources techniques.**
 
@@ -579,7 +612,7 @@ ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
 |---|---|---|
 | Stockage de backup, supports amovibles, lieu de conservation | J1 | Indispensable |
 | Serveur supplémentaire | J1 à J3 | Si la capacité actuelle ne suffit pas |
-| Formations externes | J0 à J4 | Option : Ahmed et Mathieu peuvent assurer une partie |
+| Formations externes | J0 à J4 | Option, à décider par la direction : le plan repose sur des ateliers internes |
 | Audit RGAA par un prestataire | J3 | Option : regard extérieur sur l'audit interne |
 | Protection anti-DDoS de l'opérateur Internet ou de l'hébergeur | J1 | À vérifier d'abord : elle est parfois comprise dans le contrat |
 | Compensation des astreintes | À partir de J1 | Seulement si l'on-call dépasse les heures ouvrées |
@@ -895,6 +928,8 @@ DSS v4.0.1, la norme des données de carte bancaire.
 |---|---|---|
 | Équipe plateforme : 50 % du temps pour le projet | [Google, SRE Book](https://sre.google/sre-book/eliminating-toil/) | Au moins 50 % du temps de chaque SRE va aux projets, le reste à l'exploitation |
 | Référents Ops : 40 % ; équipes produit : 10 % ; Diego : 2 jours par mois | **Aucune norme** : hypothèses à valider avec Diego | — |
+| Jours travaillés : 19 par mois et par personne | Service Public, [congés payés](https://www.service-public.gouv.fr/particuliers/vosdroits/F2258) et [jours fériés](https://www.service-public.gouv.fr/particuliers/vosdroits/F2405) | Cinq semaines de congés par an. Pour 2027 : 261 jours du lundi au vendredi − 7 jours fériés − 25 jours de congés = 229 jours. Les jours de RTT ne sont pas connus |
+| Maladie : couverte par la marge | [Dares, 2013](https://www.fonction-publique.gouv.fr/files/files/ArchivePortailFP/www.fonction-publique.gouv.fr/files/files/publications/hors_collections/Absences-raisons-de-sante-2013.pdf) | Sur une semaine, environ 3 % des salariés absents pour raison de santé en été et 4 % en hiver, soit moins d'une personne sur 19 en moyenne. Données de 2003 à 2011 : simple ordre de grandeur |
 | Deux exemplaires par service | [Google, SRE Book](https://sre.google/sre-book/service-best-practices/) | Deux de plus que le nécessaire pendant un pic (N + 2). Écart assumé : un seul de plus, car GlossaPro n'a que 4 serveurs physiques |
 | Fourchette de − 25 % à + 75 % | PMBOK Guide, 6e édition, cité par [Rebel's Guide to PM](https://rebelsguidetopm.com/rom-estimate/) | Précision d'un ordre de grandeur en début de projet |
 | Ouverture du coffre : 3 parts sur 5 | [OpenBao](https://openbao.org/docs/commands/operator/init/) ; PCI DSS, 3.7.6 | Réglage par défaut ; une clé ne dépend jamais d'une seule personne |
@@ -928,7 +963,7 @@ J1.
 [MongoDB](https://www.mongodb.com/docs/manual/core/security-encryption-at-rest/),
 [pgBackRest](https://pgbackrest.org/configuration.html).
 
-Sources consultées le 15/12/2026.
+Sources consultées le 15/12/2026 ; jours travaillés et maladie, le 21/12/2026.
 
 ### Annexe C. Démonstrateur, extraits et exemple de pipeline
 

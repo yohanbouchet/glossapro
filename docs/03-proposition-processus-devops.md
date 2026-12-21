@@ -26,6 +26,11 @@ travail. Ces journées s'additionnent entre 19 personnes, qui y consacrent
 chacune une partie de leur temps : la production des équipes continue. C'est un
 ordre de grandeur, à affiner à la fin de chaque jalon (section 4.4).
 
+**Le premier risque est humain.** Trop de savoir repose sur quelques personnes,
+et un changement imposé est souvent mal suivi. Les rôles sont donc proposés avant d'être
+confirmés, chaque rôle critique a un suppléant, et le calendrier tient compte des
+absences (sections 3 et 4.4).
+
 **Ce que la direction doit décider.** Sept points, dont le remplacement des
 cinq approbations et la perte de données acceptée (section 6).
 
@@ -154,14 +159,22 @@ diriger.
 | GlossaFlow (équipe produit) | 5 Dev et UX | Les mêmes, plus 1 référent Ops | Développer, livrer et suivre son produit en production |
 | Équipe plateforme | Integration Team (2) et Mathieu | 3 personnes | Fournir le pipeline, les backups, le monitoring et la configuration des serveurs en libre-service |
 
-Les deux référents Ops sont les deux autres membres de la Production Team. Ils
-rejoignent les équipes produit au quotidien et gardent un lien fort avec
-l'équipe plateforme.
+Les deux référents Ops seraient les deux autres membres de la Production Team.
+Ils rejoignent les équipes produit au quotidien, gardent un lien fort avec
+l'équipe plateforme et se remplacent l'un l'autre.
+
+**Une organisation proposée, pas imposée.** Ce schéma est un point de départ :
+
+1. chaque personne en parle en entretien avant toute annonce ;
+2. les rôles de référent et de suppléant sont ouverts d'abord aux volontaires ;
+3. Diego arbitre et confirme, avec les ressources humaines si un poste change.
+   Le comité social et économique est consulté quand la loi le prévoit
+   ([Code du travail, L2312-8](https://code.travail.gouv.fr/code-du-travail/l2312-8)).
 
 **L'Expert DevOps.** Ce poste, récent, s'ajoute aux 19 personnes du schéma
-organisationnel. Il porte la feuille de route, forme les équipes et suit les
-indicateurs. Un suppléant, nommé dès J0 dans l'équipe plateforme, peut le
-remplacer ; cette équipe reprend entièrement la feuille de route à la fin de J4.
+organisationnel. Il porte la feuille de route, forme et soutient les équipes, et
+suit les indicateurs. L'équipe plateforme reprend entièrement la feuille de route
+à la fin de J4.
 
 **Pourquoi pas une « équipe DevOps » à part ?** Elle ajouterait un troisième silo
 entre Dev et Ops, donc un passage de relais de plus.
@@ -170,14 +183,25 @@ les organisations à éviter.
 
 **Règle des deux personnes.** Chaque tâche critique est maîtrisée par au moins
 deux personnes : release, restore, gestion des secrets, maintenance du pipeline.
-Aujourd'hui, GlossaPro dépend d'un seul expert Ops (Mathieu) et d'un seul expert
-Dev (Ahmed). Chaque procédure critique est donc écrite, puis testée par une
-personne qui ne l'a pas rédigée.
+Chaque procédure critique est écrite, puis testée par une personne qui ne l'a pas
+rédigée. Chaque rôle critique a un suppléant :
+
+| Rôle critique | Qui le tient aujourd'hui | Suppléant proposé |
+|---|---|---|
+| Pilotage de la transformation | Expert DevOps | Un volontaire de l'équipe plateforme |
+| Serveurs, backups et restore | Mathieu, seul expert Ops | Un volontaire de l'Integration Team |
+| Suivi de la production, par produit | Production Team | Les deux référents Ops se remplacent |
+| Sécurité | Personne | Un référent et un suppléant dans l'équipe plateforme |
+| Backend de GlossaLearn | Ahmed, seul expert Dev | Un développeur backend confirmé de l'équipe |
+| Backend et frontend de GlossaFlow | Une seule personne confirmée par spécialité | Un débutant volontaire, en binôme |
+| Services Python | Personne | Former un volontaire ou recruter |
+
+Une même personne ne cumule pas plus de deux de ces rôles.
 
 **Une mise en place progressive.** Les releases ne s'arrêtent pas pendant le
 changement :
 
-- en J0, les référents Ops, le référent sécurité et les suppléants sont nommés ;
+- en J0, les rôles sont proposés, puis confirmés avec les volontaires ;
 - jusqu'à J2, l'Integration Team et la Production Team continuent leur travail
   actuel, en binôme avec les équipes produit ;
 - en J2, dès que le pipeline d'une application est validé, son équipe produit
@@ -193,29 +217,30 @@ chaque mois ; si elle est trop forte, on décale une action.
 |---|---|---|
 | CTO (Maryam Karim) | Suit la transformation par jalons | Valide les priorités, le budget, le RTO et le RPO |
 | Responsable infrastructure (Diego) | Soutient la transformation auprès des équipes | Arbitre entre les équipes, valide le passage d'un jalon à l'autre, propose le budget |
-| Expert DevOps | Rôle nouveau, rattaché à Diego | Pilote la transformation : feuille de route, premier pipeline, formation, suivi des indicateurs |
+| Expert DevOps | Rôle nouveau, rattaché à Diego | Pilote la transformation : feuille de route, premier pipeline, formation, suivi des indicateurs, soutien aux personnes en difficulté |
 | Product Owner (rôle cité, absent de l'organigramme) | Un par produit, à nommer | Fixe les priorités du produit, y compris fiabilité, sécurité et accessibilité |
 | Développeurs backend et frontend | Ne s'arrêtent plus au code | Écrivent les tests automatisés, relisent les merge requests, suivent leur application après la release |
 | UX designers | Associés dès la conception et jusqu'aux tests | Intègrent l'accessibilité dans les maquettes et dans les critères d'acceptation |
 | Référents Ops (2) | Travaillent dans les équipes produit | Préparent la production avec les Dev : monitoring, alertes, backups, procédures |
 | Équipe plateforme (3) | Ne déploie plus à la main pour les autres | Maintient le pipeline et les outils, aide les équipes à les utiliser |
-| Ahmed et Mathieu | Appui aux autres équipes | Forment en binôme, l'un côté Dev, l'autre côté Ops |
+| Ahmed et Mathieu, s'ils sont volontaires | Appui aux autres équipes | Transmettent en binôme, l'un côté Dev, l'autre côté Ops. Savoir faire ne veut pas dire vouloir former : sinon, l'Expert DevOps anime |
 
 Deux manques relevés par le rapport (section 2.2) reçoivent une réponse :
 
 - **Les services Python.** Chaque équipe produit devient responsable du sien. La
-  direction devra choisir entre former un développeur et recruter.
-- **La sécurité.** Un référent et son suppléant sont nommés dans l'équipe
+  direction devra choisir entre former un développeur volontaire et recruter.
+- **La sécurité.** Un référent et son suppléant sont choisis dans l'équipe
   plateforme. Ils suivent les alertes ; chaque équipe produit corrige les
   failles de son application.
 
 ### 3.3 Modalités de collaboration
 
-**Quatre rituels légers**, ajoutés aux habitudes actuelles des équipes :
+**Cinq rituels légers**, ajoutés aux habitudes actuelles des équipes :
 
 | Rituel | Quand | Participants | Résultat |
 |---|---|---|---|
-| Revue des métriques | Chaque mois | Expert DevOps (animation), Diego, Product Owners, un membre de chaque équipe | Métriques DORA et SLO relus, une à trois actions décidées |
+| Entretien individuel (annexe F) | Avant J0, puis une fois par jalon ; 30 min | Chaque personne et l'Expert DevOps | Souhaits, obstacles à lever, dates d'absence |
+| Revue des métriques | Chaque mois | Expert DevOps (animation), Diego, Product Owners, un membre de chaque équipe | Métriques DORA, SLO et charge des équipes relus, une à trois actions décidées |
 | Rétrospective de jalon | À la fin de chaque jalon | Toutes les équipes, avec l'Expert DevOps | Ce qu'on garde, ce qu'on change |
 | Post-mortem sans recherche de coupable | Après chaque incident majeur | Les personnes concernées, Dev et Ops | Causes, actions correctives et responsables, par écrit |
 | On-call partagé | Rotation à définir | Ops et développeurs expérimentés | Une personne joignable et un suppléant |
@@ -254,6 +279,13 @@ seulement si son risque l'exige.
 
 ### 3.4 Accompagnement au changement et formation
 
+**Pourquoi commencer par les personnes.** Six personnes sur dix-neuf débutent, et
+il n'y a qu'un expert de chaque côté (rapport, section 2.2). Ce n'est pas propre à
+GlossaPro : dans l'enquête 2025 de la
+[CNCF](https://www.cncf.io/announcements/2026/01/20/kubernetes-established-as-the-de-facto-operating-system-for-ai-as-production-use-hits-82-in-2025-cncf-annual-cloud-native-survey/)
+sur les technologies cloud, la première difficulté citée est le changement de
+culture dans les équipes de développement (47 % des réponses).
+
 L'accompagnement suit le modèle
 [ADKAR](https://www.prosci.com/methodology/adkar), qui décrit les cinq étapes par
 lesquelles une personne adopte un changement. Il répond à deux craintes
@@ -264,7 +296,7 @@ maîtrisent pas.
 | Étape | Objectif | Actions chez GlossaPro |
 |---|---|---|
 | Awareness | Comprendre pourquoi changer | Présenter à tous les chiffres du rapport et l'objectif : moins d'attente et d'incidents, pas moins de postes |
-| Desire | Avoir envie de participer | Faire choisir aux équipes l'ordre des quick wins ; montrer les premiers gains |
+| Desire | Avoir envie de participer | Écouter chaque personne en entretien ; faire choisir aux équipes l'ordre des quick wins ; montrer les premiers gains |
 | Knowledge | Savoir comment faire | Plan de formation ci-dessous |
 | Ability | Réussir en pratique | Binômes Dev et Ops sur l'application pilote ; droit à l'erreur hors production |
 | Reinforcement | Faire durer | Revue mensuelle, réussites partagées, procédures tenues à jour |
@@ -272,6 +304,55 @@ maîtrisent pas.
 Pour les Ops, le contrôle ne disparaît pas : il passe dans des règles écrites
 dans le pipeline, qu'ils définissent. Pour les Dev, les tâches d'exploitation
 arrivent progressivement, avec un référent Ops dans l'équipe.
+
+**Proposer avant d'arbitrer.** Face à une réticence, on avance dans cet ordre,
+inspiré de
+[Kotter et Schlesinger](https://hbr.org/2008/07/choosing-strategies-for-change) :
+
+1. **Expliquer** la raison du changement, avec les chiffres du rapport.
+2. **Associer** : l'équipe choisit comment faire et dans quel ordre.
+3. **Aider** : atelier, binôme, temps libéré.
+4. **Négocier** : adapter le rôle, le rythme ou le format.
+5. **Arbitrer** : Diego décide, seulement si la sécurité, la loi ou les données
+   des clients sont en jeu.
+
+Récompenses et sanctions ne sont pas des leviers de ce projet. Une personne
+s'engage davantage quand elle garde des choix, se sent compétente et se sent
+entourée
+([Deci, Olafsen et Ryan, 2017](https://doi.org/10.1146/annurev-orgpsych-032516-113108)).
+
+**Compétences et envie d'apprendre.** En J0, chaque personne note avec l'Expert
+DevOps son niveau, ce qu'elle souhaite apprendre et si elle accepte de
+transmettre (modèle vide en annexe F). Cette matrice sert à :
+
+- repérer la compétence perdue si une personne s'absente ou part ;
+- former d'abord les volontaires, qui aident ensuite les autres s'ils le
+  souhaitent ;
+- composer les binômes.
+
+Elle ne sert jamais à noter une personne. La version remplie reste interne.
+
+**Signaux d'alerte.** On observe des faits de travail, pas une personnalité. Ni
+l'âge ni l'ancienneté ne disent si quelqu'un refusera un changement : la cause se
+cherche en entretien.
+
+| Ce qu'on observe | Ce que cela peut vouloir dire | Première réponse |
+|---|---|---|
+| Retards répétés, trop de tâches ouvertes | Surcharge | Retirer ou décaler une tâche, puis redistribuer avec l'accord de l'équipe |
+| Absence aux ateliers, silence en réunion | Retrait, gêne ou manque de temps | Entretien, puis un autre format ou un autre horaire |
+| Retour aux anciennes méthodes | Raison mal comprise, ou manque de pratique | Repartir de l'étape ADKAR qui bloque |
+| Refus d'un binôme | Charge, méthode ou entente | Autre binôme, démonstration ou procédure écrite ; Diego arbitre si la tâche est critique |
+| Désaccord répété entre deux personnes ou deux équipes | Objectifs ou règles peu clairs | Écouter chacun, puis ensemble ; écrire la règle retenue |
+
+**Soutenir une personne en difficulté.** L'Expert DevOps écoute, cherche la cause
+dans l'organisation du travail, allège la charge et prend lui-même une part des
+tâches si besoin. Une charge forte se supporte mieux avec de l'autonomie et du
+soutien (modèle de Karasek,
+[INRS](https://www.inrs.fr/risques/psychosociaux/facteurs-risques.html)). Il ne
+pose pas de diagnostic. Si la santé semble en jeu, il oriente la personne vers
+Diego, les ressources humaines ou le médecin du travail : protéger la santé des
+salariés est une obligation de l'employeur
+([L4121-1](https://code.travail.gouv.fr/code-du-travail/l4121-1)).
 
 **Plan de formation.**
 
@@ -288,8 +369,16 @@ arrivent progressivement, avec un référent Ops dans l'équipe.
 
 Chaque formation s'appuie sur un cas réel de GlossaPro. Les supports sont
 accessibles aux personnes en situation de handicap (titres structurés,
-sous-titres des vidéos, textes alternatifs). La formation représente 93 jours de
-travail (estimation), déjà comptés dans les charges de la section 4.4.
+sous-titres des vidéos, textes alternatifs).
+
+**Ce qui est compté, ce qui ne l'est pas.**
+
+- **Dans le planning** : les ateliers internes ci-dessus, soit 93 jours de travail
+  des équipes (estimation), compris dans les charges de la section 4.4.
+- **En plus** : la préparation des ateliers, faite par l'Expert DevOps. Si Ahmed ou
+  Mathieu en anime un, son temps de préparation est ajouté à la charge.
+- **Sur décision de la direction** : les formations externes. Elles demandent un
+  budget et des jours qui ne sont pas dans ce plan.
 
 ## 4. Stratégie d'automatisation et d'amélioration des processus
 
@@ -437,7 +526,7 @@ lorsqu'il est atteint.
 
 | Jalon | Contenu | Critère de sortie |
 |---|---|---|
-| J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; référents Ops, référent sécurité et suppléants nommés ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; les référents sont nommés ; les valeurs de départ sont connues |
+| J0 · Quick wins et urgences | Correction des 5 failles urgentes ; QW1 à QW6 ; entretiens individuels ; référents et suppléants confirmés ; première mesure des métriques DORA | Les 5 failles sont corrigées ; les 6 quick wins sont en place ; chaque référent et chaque suppléant a accepté son rôle ; les valeurs de départ sont connues |
 | J1 · Protéger | Autres actions de priorité 1 | Aucun secret détecté dans les dépôts ; backups conformes au RPO fixé par la direction et restore testé, pour PostgreSQL et MongoDB ; une copie hors ligne gardée sur un autre site ; alertes centralisées |
 | J2 · Accélérer | Actions de priorité 2, d'abord sur l'application pilote (interface de GlossaLearn), puis sur GlossaFlow, enfin sur les services de GlossaLearn | Déploiement en intégration sans intervention manuelle ; release en production automatisée, déclenchée par une personne ; tests et contrôles de sécurité bloquants |
 | J3 · Regrouper et fiabiliser | Actions de priorité 3 | Jenkins et Artifactory arrêtés ; audit RGAA fait ; composants critiques doublés ; MongoDB restauré à un instant précis lors d'un test |
@@ -448,7 +537,7 @@ proposition. Une journée (j) est le travail d'une personne pendant un jour.
 
 | Jalon | Mois | Charge estimée | À réunir avant de commencer |
 |---|---|---|---|
-| J0 | 1 | 56 j | Accord de la direction, référents nommés |
+| J0 | 1 | 56 j | Accord de la direction, équipes informées |
 | J1 | 2 et 3 | 88 j | RTO et RPO fixés, capacité des serveurs connue, matériel de backup |
 | J2 | 4 à 7 | 217 j | Un restore réussi |
 | J3 | 8 à 10 | 119 j | Toutes les applications dans GitLab CI, serveurs assez puissants |
@@ -457,10 +546,14 @@ proposition. Une journée (j) est le travail d'une personne pendant un jour.
 
 - **Comment lire ce total.** Les 546 j se répartissent entre 19 personnes.
   L'équipe plateforme y consacre la moitié de son temps, les référents Ops 40 %
-  et les équipes produit 10 %, soit 74 j par mois. Ces parts sont des
-  hypothèses, à valider avec Diego.
-- **Marge.** La charge représente 61 % du temps réservé ; le reste couvre les
-  imprévus. Le pilotage (Expert DevOps et Diego) s'ajoute à ce total.
+  et les équipes produit 10 %, soit 70 j par mois, congés et jours fériés déjà
+  retirés. Ces parts sont des hypothèses, à valider avec Diego.
+- **Marge.** La charge représente 65 % du temps réservé ; le reste couvre les
+  maladies, les départs, les incidents et les erreurs d'estimation. Le pilotage
+  (Expert DevOps et Diego) s'ajoute à ce total.
+- **Périodes à éviter.** Le projet démarre au retour d'une période de congés, pas
+  juste avant. Aucune étape risquée n'a lieu pendant les vacances scolaires, en fin
+  d'année ou pendant un pic de GlossaLearn (document technique, section 4.1).
 - **Précision.** C'est un ordre de grandeur : le besoin réel peut aller de 410 à
   955 j environ. Dans le cas le plus défavorable, J4 est reporté ; ce qui protège
   et accélère passe d'abord.
@@ -588,6 +681,9 @@ cibles marquées d'un astérisque sont des propositions à valider par la direct
 | Temps de réponse de GlossaLearn (SLO) | 30 s pendant un pic | 5 s au plus | Équipe GlossaLearn |
 | Traitement d'un document par GlossaFlow (SLO) | 15 min | 5 min au plus | Équipe GlossaFlow |
 
+La marge de chaque équipe et les rôles sans suppléant sont suivis à part, à la
+revue mensuelle (section 5.4).
+
 GlossaPro déploie déjà, mais ses documents ne disent pas à quel rythme. Ce rythme
 se relève en J0 dans l'historique des releases ; la cible est fixée ensuite avec
 la direction.
@@ -615,10 +711,13 @@ sections 2.4 et 3.4.
 | Fréquence | Revue | Question posée |
 |---|---|---|
 | Chaque mois | Métriques DORA et SLO | Livre-t-on plus vite sans perdre en stabilité ? |
+| Chaque mois | Charge et avancement | Les jours réels dépassent-ils les jours prévus ? Une équipe n'a-t-elle plus de marge ? Un rôle critique est-il sans suppléant ? |
 | À chaque incident majeur | Post-mortem | Qu'est-ce qui a permis l'incident, et que change-t-on ? |
 | À la fin de chaque jalon | Rétrospective et critères de sortie | Peut-on passer au jalon suivant ? |
 | Chaque trimestre | Restore depuis la copie hors ligne ; versions et fins de support des outils | Sait-on encore restaurer ? Un outil est-il à remplacer ? |
 | Chaque année | Grille des outils, objectifs, obligations légales | Les choix sont-ils encore adaptés à l'entreprise ? |
+
+La charge est le premier signal de retard : elle se voit avant la fin du jalon.
 
 Chaque action décidée a un responsable et une date, et elle est suivie dans Jira.
 Une action non faite est rediscutée à la revue suivante.
@@ -641,7 +740,8 @@ Les bénéfices attendus sont dans la synthèse, en tête de document.
 1. Remplacer les cinq approbations par une revue selon le risque.
 2. Fixer le RTO, le RPO de chaque base et la fréquence de la copie hors ligne.
 3. Choisir les horaires de l'on-call : heures ouvrées, ou astreinte plus large.
-4. Former un développeur ou recruter pour les services Python.
+4. Former un développeur volontaire ou recruter pour les services Python, et dire
+   si un budget est ouvert pour des formations externes.
 5. Nommer un Product Owner par produit.
 6. Faire chiffrer le matériel de backup et confirmer le temps réservé à chaque
    équipe (section 4.4).
@@ -653,16 +753,17 @@ Les bénéfices attendus sont dans la synthèse, en tête de document.
 | Étape | Responsable |
 |---|---|
 | Valider cette proposition et les décisions ci-dessous | Maryam Karim |
-| Présenter la démarche aux équipes et recueillir leurs craintes | Expert DevOps, avec Diego |
-| Nommer les référents Ops, le référent sécurité et les suppléants | Diego |
+| Présenter la démarche aux équipes, puis recevoir chaque personne en entretien | Expert DevOps, avec Diego |
+| Proposer les rôles aux volontaires, puis confirmer les référents et les suppléants | Diego, sur proposition de l'Expert DevOps |
 | Corriger les 5 failles urgentes | Équipes produit, avec l'équipe plateforme |
 | Lancer les quick wins et mesurer les valeurs de départ | Toutes les équipes, coordonnées par l'Expert DevOps |
 
 **Conditions de succès.**
 
+- Les équipes participent aux choix, et leurs craintes sont entendues. Aucun rôle
+  n'est attribué sans en parler d'abord avec la personne.
 - La direction soutient la démarche et protège du temps pour la formation et les
   quick wins.
-- Les équipes participent aux choix, et leurs craintes sont entendues.
 - Un jalon n'est pas déclaré terminé tant que ses critères ne sont pas atteints.
 - La charge de l'équipe plateforme est surveillée : mieux vaut décaler une action
   que tout mener en même temps.
@@ -687,6 +788,8 @@ la valide lors de sa première rétrospective.
    jamais connue d'une seule personne.
 7. **Nous pensons à tous les utilisateurs.** L'accessibilité se vérifie
    à chaque livraison.
+8. **Nous disons quand la charge est trop forte.** Demander de l'aide tôt
+   n'est pas un échec.
 
 ### Annexe B. Étude de cas : un déploiement difficile, avant et après
 
@@ -785,3 +888,78 @@ une démarche DevOps doit couvrir ces cinq dimensions.
 Aucun pilier n'est vide. Le plus difficile est la culture : elle ne s'achète pas
 avec un outil, d'où la place donnée à l'organisation et à l'accompagnement
 (section 3).
+
+### Annexe F. Facteur humain : modèles, entretien, matrice et risques
+
+**Modèles étudiés.** Aucun ne suffit seul. Les pratiques les mieux étayées par la
+recherche sont simples : poser un diagnostic, écouter, traiter chacun avec équité,
+montrer de petits succès et corriger en route
+([Rousseau et ten Have, 2022](https://cebma.org/assets/Uploads/Rousseau-Ten-Have-2022.pdf)).
+
+| Modèle | Ce qu'il apporte | Choix pour GlossaPro |
+|---|---|---|
+| [ADKAR](https://www.prosci.com/methodology/adkar) | Trouver l'étape où une personne bloque | Retenu : trame de l'accompagnement |
+| [Kotter et Schlesinger](https://hbr.org/2008/07/choosing-strategies-for-change) | Six réponses à une réticence, de l'explication à la contrainte | Retenu, sans la manipulation ; la contrainte reste l'exception |
+| [Autodétermination](https://doi.org/10.1146/annurev-orgpsych-032516-113108) (Deci et Ryan) | Trois besoins qui soutiennent la motivation : autonomie, compétence, lien aux autres | Retenu : volontariat et choix laissés aux équipes |
+| Karasek, cité par l'[INRS](https://www.inrs.fr/risques/psychosociaux/facteurs-risques.html) | Équilibre entre la charge, l'autonomie et le soutien | Retenu : réponse à la surcharge |
+| Sécurité psychologique ([Edmondson, 1999](https://doi.org/10.2307/2666999) ; [DORA](https://dora.dev/capabilities/generative-organizational-culture/)) | Pouvoir signaler une erreur ou demander de l'aide sans crainte | Retenu : post-mortem et charte d'équipe |
+| [Matrice de compétences](https://management30.com/practice/competency-matrix/) (Management 3.0) | Voir les manques et qui peut transmettre | Retenu, avec le souhait d'apprendre en plus |
+| [Slack](https://martinfowler.com/bliki/Slack.html) et [cool-down](https://basecamp.com/shapeup/2.2-chapter-08) | Du temps laissé libre pour les imprévus | Retenu : une marge par équipe et par jalon |
+| Kotter, huit étapes | Mobiliser une grande organisation | Écarté : lourd pour 19 personnes, et jamais testé en entier ([Appelbaum et al., 2012](https://doi.org/10.1108/02621711211253231)) |
+| Lewin, trois phases | Décrire un changement dans ses grandes lignes | Écarté : trop général pour guider des actions concrètes |
+| Tests de personnalité, classement en alliés et opposants | Ranger les personnes | Écartés : une étiquette n'explique rien, et la loi limite les questions aux aptitudes professionnelles ([L1222-2](https://code.travail.gouv.fr/code-du-travail/l1222-2)) |
+
+Deux idées répandues ne sont pas reprises : « 70 % des transformations échouent »,
+faute de preuve solide
+([Hughes, 2011](https://doi.org/10.1080/14697017.2011.630506)), et « les plus âgés
+résistent davantage », que 418 études ne confirment pas
+([Ng et Feldman, 2012](https://doi.org/10.1111/peps.12003)).
+
+**Guide d'entretien individuel.** La personne connaît les questions à l'avance et
+relit les notes.
+
+1. Qu'est-ce qui fonctionne bien aujourd'hui dans votre travail ?
+2. Qu'est-ce qui vous inquiète ou vous gêne dans ce projet ?
+3. Que souhaitez-vous apprendre ? Aimeriez-vous transmettre ce que vous savez ?
+4. De quoi avez-vous besoin pour y arriver : du temps, de l'aide, un outil ?
+5. À quelles dates serez-vous indisponible pendant ce jalon ? Le motif n'est pas
+   demandé.
+
+Aucune question ne porte sur la santé, la famille, l'âge ou la vie privée
+([L1132-1](https://code.travail.gouv.fr/code-du-travail/l1132-1)). Si la personne en
+parle d'elle-même, rien n'est noté. Cet échange ne remplace pas l'entretien de
+parcours professionnel organisé par l'employeur
+([L6315-1](https://code.travail.gouv.fr/code-du-travail/l6315-1)).
+
+**Matrice des compétences et des souhaits (modèle vide).**
+
+| Compétence | Personne | Niveau actuel | Souhaite progresser | Accepte de transmettre | Suppléant formé |
+|---|---|---|---|---|---|
+| Restore d'une base | À remplir | Débutant, confirmé ou expert | Oui ou non | Oui ou non | Oui ou non |
+| Maintenance du pipeline | À remplir | Débutant, confirmé ou expert | Oui ou non | Oui ou non | Oui ou non |
+| Service Python | À remplir | Débutant, confirmé ou expert | Oui ou non | Oui ou non | Oui ou non |
+
+- La CNIL admet le suivi des compétences et des souhaits d'un salarié
+  ([référentiel de gestion du personnel](https://www.cnil.fr/sites/cnil/files/atoms/files/referentiel_grh_novembre_2019_0.pdf)).
+- Chacun est informé avant du but et de l'usage de la matrice
+  ([L1222-3](https://code.travail.gouv.fr/code-du-travail/l1222-3)), et peut lire et
+  corriger ses lignes.
+- Seuls la personne, Diego et l'Expert DevOps y ont accès. Elle n'est pas rangée
+  dans Git, et elle est supprimée à la fin de J4.
+
+**Registre des risques humains.** Probabilité et gravité sont des estimations de
+départ, revues avec Diego à la fin de chaque jalon.
+
+| Risque | Probabilité | Gravité | Prévention | Réponse | Suivi par |
+|---|---|---|---|---|---|
+| Une compétence n'a aucun titulaire (services Python) | Avérée | Forte | Décision de la direction en J0 | Appui temporaire d'un prestataire, à chiffrer | Diego |
+| Équipe surchargée en J0, J1 ou J2 | Forte | Forte | Charge relue chaque mois | Décaler une action, sans réduire les tests | Expert DevOps |
+| Personne clé absente plusieurs semaines | Moyenne | Forte | Suppléant formé, procédure écrite et testée | Le suppléant prend la main ; une action est décalée | Diego |
+| Plusieurs absences en même temps, surtout en hiver | Moyenne | Moyenne | Marge par jalon, pas d'étape risquée en période d'absences | Seuls la production et les correctifs de sécurité continuent | Expert DevOps |
+| Refus ou retrait d'une personne | Moyenne | Moyenne | Entretiens, volontariat | Les cinq réponses de la section 3.4 | Expert DevOps |
+| Conflit entre Dev et Ops | Moyenne | Moyenne | Objectifs communs, charte d'équipe | Écoute, règle écrite, arbitrage | Diego |
+| Relâchement après une urgence ou des congés | Moyenne | Moyenne | Démarrage au retour des congés | Point d'équipe court : objectif et procédures | Expert DevOps |
+| Départ d'une personne clé | Faible | Forte | Règle des deux personnes | Suppléant, passage de relais, recrutement | Diego |
+| Absence de l'Expert DevOps | Faible | Forte | Feuille de route dans Git, suppléant | Le suppléant pilote ; les équipes gardent leurs responsabilités | Diego |
+
+Sources de cette annexe consultées le 21/12/2026.
