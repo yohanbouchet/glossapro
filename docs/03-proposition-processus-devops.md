@@ -27,9 +27,10 @@ chacune une partie de leur temps : la production des équipes continue. C'est un
 ordre de grandeur, à affiner à la fin de chaque jalon (section 4.4).
 
 **Le premier risque est humain.** Trop de savoir repose sur quelques personnes,
-et un changement imposé est souvent mal suivi. Les rôles sont donc proposés avant d'être
-confirmés, chaque rôle critique a un suppléant, et le calendrier tient compte des
-absences (sections 3 et 4.4).
+et un changement imposé est souvent mal suivi. Les rôles sont donc proposés
+avant d'être confirmés, chaque rôle critique a un suppléant qui sait le tenir
+seul, chaque équipe garde un jour sur cinq libre pour les imprévus, et le
+calendrier tient compte des absences (sections 3 et 4.4).
 
 **Ce que la direction doit décider.** Sept points, dont le remplacement des
 cinq approbations et la perte de données acceptée (section 6).
@@ -198,6 +199,30 @@ rédigée. Chaque rôle critique a un suppléant :
 
 Une même personne ne cumule pas plus de deux de ces rôles.
 
+**Un suppléant qui peut vraiment remplacer.** Le but n'est pas de rendre chacun
+interchangeable : dans un métier technique, apprendre une autre spécialité prend
+plusieurs mois. Le but est qu'aucune tâche critique ne dépende d'une seule
+personne ([OpenClassrooms](https://openclassrooms.com/fr/courses/7906236-ameliorez-l-efficacite-de-votre-equipe/8043824-deployez-une-matrice-de-competences)).
+
+- **Un niveau mesuré.** Chaque compétence se note de 0 à 3 : 0, aucune
+  connaissance ; 1, fait avec de l'aide ; 2, fait seul ; 3, sait former
+  ([OpenClassrooms](https://openclassrooms.com/fr/courses/7906236-ameliorez-l-efficacite-de-votre-equipe/8043531-definissez-le-niveau-actuel-des-competences)).
+  Un suppléant compte à partir du niveau 2. Pour GlossaFlow, il vise d'abord les
+  tâches courantes : déployer, restaurer, lire une alerte.
+- **La rotation.** Le titulaire et son suppléant font à tour de rôle les tâches
+  rares : test de restore, changement des secrets, mise à jour du pipeline et des
+  serveurs. Une tâche faite une fois par an s'oublie.
+- **Un vrai test pendant les congés d'été.** En principe, chacun prend une fois
+  par an au moins 12 jours ouvrables de suite, dans une période qui comprend mai
+  à octobre ([L3141-19](https://code.travail.gouv.fr/code-du-travail/l3141-19),
+  [L3141-13](https://code.travail.gouv.fr/code-du-travail/l3141-13)). Pendant ces
+  deux semaines, le suppléant travaille seul, sans appeler le titulaire. Au
+  retour, les deux corrigent la procédure là où il a bloqué.
+- **Un chiffre suivi chaque mois** : le nombre de tâches critiques qu'une seule
+  personne sait faire seule. Objectif : zéro à la fin de J2 (hypothèse). Les
+  services Python, qui n'ont aucun titulaire, dépendent de la décision de la
+  direction en J0.
+
 **Une mise en place progressive.** Les releases ne s'arrêtent pas pendant le
 changement :
 
@@ -321,9 +346,10 @@ s'engage davantage quand elle garde des choix, se sent compétente et se sent
 entourée
 ([Deci, Olafsen et Ryan, 2017](https://doi.org/10.1146/annurev-orgpsych-032516-113108)).
 
-**Compétences et envie d'apprendre.** En J0, chaque personne note avec l'Expert
-DevOps son niveau, ce qu'elle souhaite apprendre et si elle accepte de
-transmettre (modèle vide en annexe F). Cette matrice sert à :
+**Compétences et envie d'apprendre.** En J0, chaque personne indique d'abord
+elle-même son niveau, de 0 à 3 (section 3.1), ce qu'elle souhaite apprendre et si
+elle accepte de transmettre ; elle en parle ensuite avec l'Expert DevOps (modèle
+vide en annexe F). La matrice est revue à la fin de chaque jalon. Elle sert à :
 
 - repérer la compétence perdue si une personne s'absente ou part ;
 - former d'abord les volontaires, qui aident ensuite les autres s'ils le
@@ -362,7 +388,7 @@ salariés est une obligation de l'employeur
 | Gestion des secrets et failles courantes | Tous | Atelier court | J0 |
 | Backup et restore | Équipe plateforme, référents Ops | Exercice de restore chronométré | J0 et J1 |
 | Monitoring, alertes et SLO | Ops, développeurs backend | Atelier sur les dashboards de GlossaPro | J1 |
-| Tests automatisés et GitLab CI | Développeurs, Integration Team | Pratique sur l'application pilote | J2 |
+| Tests automatisés et GitLab CI | Développeurs, Integration Team | Atelier sur les tests en J1, puis pratique sur l'application pilote | J1 et J2 |
 | Ansible | Équipe plateforme, référents Ops | Pratique sur les scripts existants | J2 |
 | Accessibilité numérique | Développeurs frontend, UX designers | Formation, puis audit commenté | J3 |
 | OpenTofu et bases du cloud | Équipe plateforme, référents Ops | Formation, puis environnement de test | J4 |
@@ -537,10 +563,10 @@ proposition. Une journée (j) est le travail d'une personne pendant un jour.
 
 | Jalon | Mois | Charge estimée | À réunir avant de commencer |
 |---|---|---|---|
-| J0 | 1 | 56 j | Accord de la direction, équipes informées |
-| J1 | 2 et 3 | 88 j | RTO et RPO fixés, capacité des serveurs connue, matériel de backup |
-| J2 | 4 à 7 | 217 j | Un restore réussi |
-| J3 | 8 à 10 | 119 j | Toutes les applications dans GitLab CI, serveurs assez puissants |
+| J0 | 1 | 53 j | Accord de la direction, équipes informées |
+| J1 | 2 et 3 | 107 j | RTO et RPO fixés, capacité des serveurs connue, matériel de backup |
+| J2 | 4 à 7 | 191 j | Un restore réussi |
+| J3 | 8 à 10 | 129 j | Toutes les applications dans GitLab CI, serveurs assez puissants |
 | J4 | 11 et 12 | 66 j | Serveurs décrits dans Ansible |
 | **Total** | **12 mois** | **546 j** | |
 
@@ -548,9 +574,15 @@ proposition. Une journée (j) est le travail d'une personne pendant un jour.
   L'équipe plateforme y consacre la moitié de son temps, les référents Ops 40 %
   et les équipes produit 10 %, soit 70 j par mois, congés et jours fériés déjà
   retirés. Ces parts sont des hypothèses, à valider avec Diego.
-- **Marge.** La charge représente 65 % du temps réservé ; le reste couvre les
-  maladies, les départs, les incidents et les erreurs d'estimation. Le pilotage
-  (Expert DevOps et Diego) s'ajoute à ce total.
+- **Un jour sur cinq libre.** Dans chaque jalon, la charge de chaque équipe ne
+  dépasse pas 80 % de son temps réservé ; sur l'année, elle en représente 65 %.
+  Cette marge fait partie du temps réservé au projet, comme la réserve pour aléas
+  (*contingency reserve*) du PMBOK fait partie de son budget (document technique,
+  annexe B). Elle couvre les absences courtes et les incidents ; une longue
+  absence est couverte par le suppléant (section 3.1). L'Expert DevOps l'utilise
+  à l'intérieur d'un jalon ; décaler un jalon reste la décision de Diego. Un jour
+  non utilisé revient au travail habituel de l'équipe. Le pilotage (Expert DevOps
+  et Diego) s'ajoute à ce total.
 - **Périodes à éviter.** Le projet démarre au retour d'une période de congés, pas
   juste avant. Aucune étape risquée n'a lieu pendant les vacances scolaires, en fin
   d'année ou pendant un pic de GlossaLearn (document technique, section 4.1).
@@ -619,7 +651,7 @@ sont des objectifs, vérifiés par les métriques de la section 5.2.
 | Déploiements de GlossaFlow en 8 h, avec un impact sur la disponibilité | Pipeline automatisé, tests bloquants | 2 h, et moins d'erreurs en production | J2 |
 | GlossaLearn disponible à 85 % pendant une campagne | API gateway et services doublés, base MongoDB en trois copies | 99,5 % sur 30 jours, soit 3 h 36 d'arrêt au plus | J3 |
 | GlossaLearn répond en 30 s pendant un pic | Charge partagée entre deux exemplaires ; load test avant chaque campagne | 5 s au plus | J3 |
-| Attaque DDoS : 1 h d'interruption | Alerte sur le trafic, nombre de requêtes limité par adresse, filtrage par l'opérateur Internet ou l'hébergeur | Interruption plus courte ; aucune protection n'est totale | J1 |
+| Attaque DDoS : 1 h d'interruption | Alerte sur le trafic et filtrage par l'opérateur Internet ou l'hébergeur ; nombre de requêtes limité par adresse à l'API gateway, en J3 | Interruption plus courte ; aucune protection n'est totale | J1 et J3 |
 | GlossaFlow traite un document en 15 min pour 5 visées | Mesure du temps de chaque étape | Cause identifiée ; aucun gain promis à ce stade | J1 |
 
 **Avant une campagne**, un load test simule l'affluence attendue. Il vérifie aussi
@@ -681,8 +713,8 @@ cibles marquées d'un astérisque sont des propositions à valider par la direct
 | Temps de réponse de GlossaLearn (SLO) | 30 s pendant un pic | 5 s au plus | Équipe GlossaLearn |
 | Traitement d'un document par GlossaFlow (SLO) | 15 min | 5 min au plus | Équipe GlossaFlow |
 
-La marge de chaque équipe et les rôles sans suppléant sont suivis à part, à la
-revue mensuelle (section 5.4).
+La marge de chaque équipe et le nombre de tâches critiques qu'une seule personne
+sait faire sont suivis à part, à la revue mensuelle (section 5.4).
 
 GlossaPro déploie déjà, mais ses documents ne disent pas à quel rythme. Ce rythme
 se relève en J0 dans l'historique des releases ; la cible est fixée ensuite avec
@@ -711,7 +743,7 @@ sections 2.4 et 3.4.
 | Fréquence | Revue | Question posée |
 |---|---|---|
 | Chaque mois | Métriques DORA et SLO | Livre-t-on plus vite sans perdre en stabilité ? |
-| Chaque mois | Charge et avancement | Les jours réels dépassent-ils les jours prévus ? Une équipe n'a-t-elle plus de marge ? Un rôle critique est-il sans suppléant ? |
+| Chaque mois | Charge et avancement | Les jours réels dépassent-ils les jours prévus ? Une équipe dépasse-t-elle 80 % de charge ? Combien de tâches critiques une seule personne sait-elle faire ? |
 | À chaque incident majeur | Post-mortem | Qu'est-ce qui a permis l'incident, et que change-t-on ? |
 | À la fin de chaque jalon | Rétrospective et critères de sortie | Peut-on passer au jalon suivant ? |
 | Chaque trimestre | Restore depuis la copie hors ligne ; versions et fins de support des outils | Sait-on encore restaurer ? Un outil est-il à remplacer ? |
@@ -903,8 +935,9 @@ montrer de petits succès et corriger en route
 | [Autodétermination](https://doi.org/10.1146/annurev-orgpsych-032516-113108) (Deci et Ryan) | Trois besoins qui soutiennent la motivation : autonomie, compétence, lien aux autres | Retenu : volontariat et choix laissés aux équipes |
 | Karasek, cité par l'[INRS](https://www.inrs.fr/risques/psychosociaux/facteurs-risques.html) | Équilibre entre la charge, l'autonomie et le soutien | Retenu : réponse à la surcharge |
 | Sécurité psychologique ([Edmondson, 1999](https://doi.org/10.2307/2666999) ; [DORA](https://dora.dev/capabilities/generative-organizational-culture/)) | Pouvoir signaler une erreur ou demander de l'aide sans crainte | Retenu : post-mortem et charte d'équipe |
-| [Matrice de compétences](https://management30.com/practice/competency-matrix/) (Management 3.0) | Voir les manques et qui peut transmettre | Retenu, avec le souhait d'apprendre en plus |
-| [Slack](https://martinfowler.com/bliki/Slack.html) et [cool-down](https://basecamp.com/shapeup/2.2-chapter-08) | Du temps laissé libre pour les imprévus | Retenu : une marge par équipe et par jalon |
+| Matrice de compétences ([Management 3.0](https://management30.com/practice/competency-matrix/) ; [OpenClassrooms](https://openclassrooms.com/fr/courses/7906236-ameliorez-l-efficacite-de-votre-equipe/8043531-definissez-le-niveau-actuel-des-competences)) | Voir les manques, qui peut transmettre, et le niveau de chacun, de 0 à 3 | Retenu, avec le souhait d'apprendre en plus. L'industrie utilise une échelle proche, ILUO, mais le sens des lettres varie selon les sources : non reprise |
+| [Slack](https://martinfowler.com/bliki/Slack.html) et [cool-down](https://basecamp.com/shapeup/2.2-chapter-08) | Du temps laissé libre pour les imprévus | Retenu : un jour sur cinq libre par équipe et par jalon. Shape Up laisse 2 semaines libres après 6 semaines de travail, soit 25 % |
+| Réserve pour aléas du PMBOK, *contingency reserve* ([manuel fondé sur le PMBOK 6](https://pressbooks.ulib.csuohio.edu/projectmanagement2ndedition/chapter/9-4-establishing-the-project-budget/)) | Une marge comptée dans le coût prévu du projet, au vu de tous | Retenu : la marge est présentée à la direction, pas cachée |
 | Kotter, huit étapes | Mobiliser une grande organisation | Écarté : lourd pour 19 personnes, et jamais testé en entier ([Appelbaum et al., 2012](https://doi.org/10.1108/02621711211253231)) |
 | Lewin, trois phases | Décrire un changement dans ses grandes lignes | Écarté : trop général pour guider des actions concrètes |
 | Tests de personnalité, classement en alliés et opposants | Ranger les personnes | Écartés : une étiquette n'explique rien, et la loi limite les questions aux aptitudes professionnelles ([L1222-2](https://code.travail.gouv.fr/code-du-travail/l1222-2)) |
@@ -933,11 +966,15 @@ parcours professionnel organisé par l'employeur
 
 **Matrice des compétences et des souhaits (modèle vide).**
 
-| Compétence | Personne | Niveau actuel | Souhaite progresser | Accepte de transmettre | Suppléant formé |
-|---|---|---|---|---|---|
-| Restore d'une base | À remplir | Débutant, confirmé ou expert | Oui ou non | Oui ou non | Oui ou non |
-| Maintenance du pipeline | À remplir | Débutant, confirmé ou expert | Oui ou non | Oui ou non | Oui ou non |
-| Service Python | À remplir | Débutant, confirmé ou expert | Oui ou non | Oui ou non | Oui ou non |
+| Compétence | Personne | Niveau, de 0 à 3 | Souhaite progresser | Accepte de transmettre |
+|---|---|---|---|---|
+| Restore d'une base | À remplir | 0, 1, 2 ou 3 | Oui ou non | Oui ou non |
+| Maintenance du pipeline | À remplir | 0, 1, 2 ou 3 | Oui ou non | Oui ou non |
+| Service Python | À remplir | 0, 1, 2 ou 3 | Oui ou non | Oui ou non |
+
+- Une compétence critique est couverte quand au moins deux personnes ont le
+  niveau 2 ou 3. Si la personne et l'Expert DevOps ne donnent pas le même niveau,
+  ils partent d'exemples de travail récents.
 
 - La CNIL admet le suivi des compétences et des souhaits d'un salarié
   ([référentiel de gestion du personnel](https://www.cnil.fr/sites/cnil/files/atoms/files/referentiel_grh_novembre_2019_0.pdf)).
@@ -954,12 +991,12 @@ départ, revues avec Diego à la fin de chaque jalon.
 |---|---|---|---|---|---|
 | Une compétence n'a aucun titulaire (services Python) | Avérée | Forte | Décision de la direction en J0 | Appui temporaire d'un prestataire, à chiffrer | Diego |
 | Équipe surchargée en J0, J1 ou J2 | Forte | Forte | Charge relue chaque mois | Décaler une action, sans réduire les tests | Expert DevOps |
-| Personne clé absente plusieurs semaines | Moyenne | Forte | Suppléant formé, procédure écrite et testée | Le suppléant prend la main ; une action est décalée | Diego |
-| Plusieurs absences en même temps, surtout en hiver | Moyenne | Moyenne | Marge par jalon, pas d'étape risquée en période d'absences | Seuls la production et les correctifs de sécurité continuent | Expert DevOps |
+| Personne clé absente plusieurs semaines | Moyenne | Forte | Suppléant au niveau 2, rotation des tâches rares, test pendant les congés d'été | Le suppléant prend la main ; une action est décalée | Diego |
+| Plusieurs absences en même temps, surtout en hiver | Moyenne | Moyenne | Un jour sur cinq libre par jalon, pas d'étape risquée en période d'absences | Seuls la production et les correctifs de sécurité continuent | Expert DevOps |
 | Refus ou retrait d'une personne | Moyenne | Moyenne | Entretiens, volontariat | Les cinq réponses de la section 3.4 | Expert DevOps |
 | Conflit entre Dev et Ops | Moyenne | Moyenne | Objectifs communs, charte d'équipe | Écoute, règle écrite, arbitrage | Diego |
 | Relâchement après une urgence ou des congés | Moyenne | Moyenne | Démarrage au retour des congés | Point d'équipe court : objectif et procédures | Expert DevOps |
-| Départ d'une personne clé | Faible | Forte | Règle des deux personnes | Suppléant, passage de relais, recrutement | Diego |
+| Départ d'une personne clé | Faible | Forte | Règle des deux personnes, chiffre suivi chaque mois | Suppléant, passage de relais, recrutement | Diego |
 | Absence de l'Expert DevOps | Faible | Forte | Feuille de route dans Git, suppléant | Le suppléant pilote ; les équipes gardent leurs responsabilités | Diego |
 
 Sources de cette annexe consultées le 21/12/2026.

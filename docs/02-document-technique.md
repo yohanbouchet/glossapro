@@ -460,12 +460,13 @@ gantt
   section J1
     Backups et tests de restore        :2001-02-01, 2001-04-01
     Monitoring et alertes              :2001-02-01, 2001-04-01
+    Premiers tests automatisés         :2001-02-01, 2001-04-01
   section J2
     Ansible, intégration, modèles      :2001-04-01, 2001-06-01
     Migration du pilote                :2001-05-01, 2001-06-15
     GlossaFlow, trois applications     :2001-06-15, 2001-07-12
     GlossaLearn, deux services         :2001-07-12, 2001-08-01
-    Tests automatisés                  :2001-05-01, 2001-08-01
+    Tests automatisés                  :2001-04-01, 2001-08-01
   section J3
     Arrêt de Jenkins et d'Artifactory  :2001-08-01, 2001-09-01
     Composants doublés                 :2001-08-01, 2001-11-01
@@ -479,8 +480,9 @@ gantt
 
 **Description du schéma.** Les cinq jalons se suivent sur 12 mois. Les backups
 et le monitoring (mois 2 et 3) sont prêts avant la migration des applications
-(mois 5 à 7). Jenkins et Artifactory s'arrêtent au mois 8, quand tout a migré.
-La formation couvre toute la période.
+(mois 5 à 7). Les premiers tests automatisés commencent au mois 2, dans la
+chaîne actuelle. Jenkins et Artifactory s'arrêtent au mois 8, quand tout a
+migré. La formation couvre toute la période.
 
 | Jalon | Mois | Ce qui doit être prêt avant de commencer |
 |---|---|---|
@@ -544,7 +546,8 @@ L'Expert DevOps, rattaché à Diego, pilote la transformation ; un suppléant
 volontaire de l'équipe plateforme peut prendre le relais. Les équipes
 restent responsables de ce qu'elles garderont ensuite : le pipeline et les
 serveurs pour l'équipe plateforme, les applications pour les équipes produit.
-Chaque tâche critique a toujours deux personnes capables de la faire. Les rôles
+Chaque tâche critique a toujours deux personnes capables de la faire seules
+(niveau 2 sur une échelle de 0 à 3). Les rôles
 sont proposés aux équipes, puis confirmés par Diego ; la liste des suppléants est
 dans la proposition (section 3.1).
 
@@ -555,10 +558,10 @@ un jour. Le pourcentage compare la charge au temps disponible.
 
 | Jalon | Équipe plateforme | Référents Ops | Équipes produit | Total |
 |---|---|---|---|---|
-| J0 | 22 j (77 %) | 10 j (66 %) | 24 j (90 %) | 56 j |
-| J1 | 49 j (86 %) | 22 j (72 %) | 17 j (32 %) | 88 j |
-| J2 | 94 j (82 %) | 25 j (41 %) | 98 j (92 %) | 217 j |
-| J3 | 45 j (53 %) | 17 j (37 %) | 57 j (71 %) | 119 j |
+| J0 | 22 j (77 %) | 10 j (66 %) | 21 j (79 %) | 53 j |
+| J1 | 45 j (79 %) | 22 j (72 %) | 40 j (75 %) | 107 j |
+| J2 | 88 j (77 %) | 25 j (41 %) | 78 j (73 %) | 191 j |
+| J3 | 55 j (64 %) | 17 j (37 %) | 57 j (71 %) | 129 j |
 | J4 | 45 j (79 %) | 14 j (46 %) | 7 j (13 %) | 66 j |
 | **Total** | **255 j** | **88 j** | **203 j** | **546 j** |
 
@@ -567,22 +570,33 @@ un jour. Le pourcentage compare la charge au temps disponible.
   équipes produit, sur 19 jours par mois et par personne, congés et jours fériés
   déjà retirés (annexe B) : 70 j par mois, soit 844 j en 12 mois. Ces parts sont
   des hypothèses, à valider avec Diego.
-- **Marge.** La charge représente 65 % de ce temps. Le reste couvre les
-  maladies, les départs, les incidents et les erreurs d'estimation.
+- **Un jour sur cinq libre.** Dans chaque jalon, la charge de chaque équipe ne
+  dépasse pas 80 % de son temps disponible ; sur l'année, elle en représente
+  65 %. Cette marge fait partie du temps réservé au projet, comme la réserve pour
+  aléas (*contingency reserve*) du PMBOK fait partie de son budget (annexe B).
+  Elle couvre les absences courtes et les incidents ; une longue absence est
+  couverte par le suppléant, une forte erreur d'estimation par le report de J4.
+  L'Expert DevOps l'utilise à l'intérieur d'un jalon ; décaler un jalon reste la
+  décision de Diego. Un jour non utilisé revient au travail habituel de l'équipe.
 - **Exemple d'absence.** Une personne de l'équipe plateforme absente trois semaines
-  retire 7,5 j au projet. La marge de cette équipe l'absorbe en J1 (8 j) et en J2
-  (20 j) ; en J0 (6,5 j), une action est décalée. Son suppléant prend la main.
+  retire 7,5 j au projet. La marge de cette équipe l'absorbe en J1 (12 j) et en
+  J2 (26 j) ; en J0 (6,5 j), une action est décalée. Son suppléant prend la main.
 - **Fourchette.** Au début d'un projet, une estimation n'est qu'un ordre de
   grandeur, précis entre − 25 % et + 75 % (PMBOK Guide) : de 410 à 955 j
   environ. Au pire, l'équipe plateforme aurait besoin de près de 16 mois : J4
   serait reporté, et J0 à J3 tiendraient en 13 mois environ.
-- **Points de tension.** L'équipe plateforme dépasse 75 % en J0, J1, J2 et J4 ;
-  les équipes produit atteignent 90 % en J0 et 92 % en J2, là où une absence se
-  verra le plus. En cas de retard, on décale une action ; on ne réduit pas les
-  tests.
+- **Points de tension.** Pour tenir la règle, 33 j changent de jalon sans
+  changer le total : une partie de la formation des équipes produit passe de J0
+  à J1, les premiers tests automatisés de J2 à J1, et la SBOM et Renovate de J2
+  à J3. La limite de requêtes passe aussi en J3 : son seuil se règle d'après le
+  trafic mesuré en J1, puis se vérifie par les load tests, pour ne pas bloquer
+  de vrais utilisateurs pendant un pic. Les plus chargées restent l'équipe
+  plateforme en J1 et en J4, et les équipes produit en J0 (79 %) : c'est là
+  qu'une absence se verra le plus. En cas de retard, on décale une action ; on
+  ne réduit pas les tests.
 - **Premier signal de retard.** Chaque mois, les jours réels sont comparés aux jours
   prévus, équipe par équipe. L'écart se voit avant la fin du jalon.
-- **Contrôle du périmètre.** Les besoins *Must have* (B1 à B5) prennent 280 j,
+- **Contrôle du périmètre.** Les besoins *Must have* (B1 à B5) prennent 276 j,
   soit 51 % de l'effort : moins que le seuil d'environ 60 % conseillé par le
   DSDM (rapport, section 3.1).
 
@@ -808,7 +822,7 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 |---|---|---|
 | Release défectueuse | Smoke tests, puis version précédente réinstallée par Ansible | Aucune |
 | Panne d'un serveur physique | À partir de J3, le second exemplaire prend le relais ; avant, reconstruction (avec Ansible à partir de J2) et restore | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
-| Attaque DDoS | Alerte sur le trafic ; nombre de requêtes limité par adresse à l'API gateway ; si la connexion est saturée, filtrage demandé à l'opérateur Internet ou à l'hébergeur ([ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/NP_Guide_DDoS.pdf)) | Aucune |
+| Attaque DDoS | Alerte sur le trafic ; à partir de J3, nombre de requêtes limité par adresse à l'API gateway, avec un seuil réglé d'après le trafic mesuré ; si la connexion est saturée, filtrage demandé à l'opérateur Internet ou à l'hébergeur ([ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/NP_Guide_DDoS.pdf)) | Aucune |
 | Suppression par erreur | Restore à l'instant qui précède l'erreur | Comme ci-dessus |
 | Ransomware | Procédure détaillée ci-dessous | Depuis le dernier backup sain ; au pire, depuis la dernière copie hors ligne |
 | Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
@@ -888,27 +902,28 @@ section 3.1.
 | J0 | QW4 : inventaire et changement des secrets | B3 | 5 | 3 | 1 | 9 |
 | J0 | QW5 et QW6 : scripts dans Git, premier restore | B4 | 4 | 2 | 0 | 6 |
 | J0 | Valeurs de départ des métriques | B5 | 2 | 0 | 1 | 3 |
-| J0 | Formation : Git, secrets | B11 | 3 | 2 | 8 | 13 |
+| J0 | Formation : Git, secrets | B11 | 3 | 2 | 5 | 10 |
 | J1 | Backups PostgreSQL et MongoDB, règle 3-2-1 | B4 | 15 | 8 | 0 | 23 |
 | J1 | Backup et restore de GitLab | B4 | 4 | 0 | 0 | 4 |
-| J1 | Prometheus, Grafana, Loki, alertes, limite de requêtes | B5 | 18 | 5 | 2 | 25 |
+| J1 | Prometheus, Grafana, Loki, alertes | B5 | 14 | 5 | 2 | 21 |
 | J1 | Métriques des 6 services, SLO | B5 | 2 | 2 | 8 | 12 |
+| J1 | Premiers tests automatisés, dans la chaîne actuelle | B2 | 0 | 0 | 20 | 20 |
 | J1 | Comptes nominatifs, 2FA, revue des droits | B3 | 3 | 1 | 1 | 5 |
 | J1 | Organisation de l'on-call | B9 | 1 | 2 | 1 | 4 |
-| J1 | Formation : restore, monitoring | B11 | 6 | 4 | 5 | 15 |
+| J1 | Formation : restore, monitoring, atelier sur les tests | B11 | 6 | 4 | 8 | 18 |
 | J2 | Rôles Ansible pour les serveurs | B6 | 24 | 6 | 0 | 30 |
 | J2 | Environnement d'intégration | B1 | 8 | 2 | 0 | 10 |
 | J2 | Modèles de pipeline, runner protégé, SonarQube | B1 | 24 | 0 | 0 | 24 |
 | J2 | Migration du pilote | B1 | 5 | 2 | 5 | 12 |
 | J2 | Migration de GlossaFlow, puis des services de GlossaLearn | B1 | 10 | 10 | 20 | 40 |
-| J2 | Tests automatisés, de 40 à 80 % | B2 | 6 | 0 | 50 | 56 |
-| J2 | SBOM, Renovate, pipeline planifié | B3 | 6 | 0 | 0 | 6 |
+| J2 | Tests automatisés, jusqu'à 80 % | B2 | 6 | 0 | 30 | 36 |
 | J2 | Chemin des hotfixes | B9 | 1 | 1 | 1 | 3 |
 | J2 | Formation : tests, GitLab CI, Ansible | B11 | 10 | 4 | 22 | 36 |
 | J3 | Registries de GitLab, arrêt de Jenkins et d'Artifactory | B10 | 8 | 0 | 2 | 10 |
-| J3 | API gateway et services doublés, load tests | B8 | 19 | 9 | 6 | 34 |
+| J3 | API gateway, limite de requêtes, services doublés, load tests | B8 | 23 | 9 | 6 | 38 |
 | J3 | Réplication des bases, backup continu de MongoDB | B8 | 15 | 7 | 2 | 24 |
 | J3 | Passage de Redis à Valkey | B3 | 2 | 1 | 1 | 4 |
+| J3 | SBOM, Renovate, pipeline planifié | B3 | 6 | 0 | 0 | 6 |
 | J3 | Audit RGAA, corrections, axe-core | B12 | 1 | 0 | 32 | 33 |
 | J3 | Formation : accessibilité | B11 | 0 | 0 | 14 | 14 |
 | J4 | OpenBao | B3 | 14 | 2 | 4 | 20 |
@@ -930,6 +945,8 @@ DSS v4.0.1, la norme des données de carte bancaire.
 | Référents Ops : 40 % ; équipes produit : 10 % ; Diego : 2 jours par mois | **Aucune norme** : hypothèses à valider avec Diego | — |
 | Jours travaillés : 19 par mois et par personne | Service Public, [congés payés](https://www.service-public.gouv.fr/particuliers/vosdroits/F2258) et [jours fériés](https://www.service-public.gouv.fr/particuliers/vosdroits/F2405) | Cinq semaines de congés par an. Pour 2027 : 261 jours du lundi au vendredi − 7 jours fériés − 25 jours de congés = 229 jours. Les jours de RTT ne sont pas connus |
 | Maladie : couverte par la marge | [Dares, 2013](https://www.fonction-publique.gouv.fr/files/files/ArchivePortailFP/www.fonction-publique.gouv.fr/files/files/publications/hors_collections/Absences-raisons-de-sante-2013.pdf) | Sur une semaine, environ 3 % des salariés absents pour raison de santé en été et 4 % en hiver, soit moins d'une personne sur 19 en moyenne. Données de 2003 à 2011 : simple ordre de grandeur |
+| Un jour sur cinq libre par équipe et par jalon : 80 % de charge au plus | **Aucune norme** : choix de prudence. Repères : [Shape Up](https://basecamp.com/shapeup/2.2-chapter-08) ; [manuel fondé sur le PMBOK 6](https://pressbooks.ulib.csuohio.edu/projectmanagement2ndedition/chapter/9-4-establishing-the-project-budget/) | Shape Up laisse 2 semaines sans travail planifié après chaque cycle de 6 semaines, soit 25 % du temps. Le PMBOK compte la réserve pour aléas dans le coût prévu du projet |
+| Suppléant : niveau 2 sur une échelle de 0 à 3 | [OpenClassrooms](https://openclassrooms.com/fr/courses/7906236-ameliorez-l-efficacite-de-votre-equipe/8043531-definissez-le-niveau-actuel-des-competences) | 0 : aucune connaissance ; 1 : fait avec de l'accompagnement ; 2 : autonome ; 3 : capable de former |
 | Deux exemplaires par service | [Google, SRE Book](https://sre.google/sre-book/service-best-practices/) | Deux de plus que le nécessaire pendant un pic (N + 2). Écart assumé : un seul de plus, car GlossaPro n'a que 4 serveurs physiques |
 | Fourchette de − 25 % à + 75 % | PMBOK Guide, 6e édition, cité par [Rebel's Guide to PM](https://rebelsguidetopm.com/rom-estimate/) | Précision d'un ordre de grandeur en début de projet |
 | Ouverture du coffre : 3 parts sur 5 | [OpenBao](https://openbao.org/docs/commands/operator/init/) ; PCI DSS, 3.7.6 | Réglage par défaut ; une clé ne dépend jamais d'une seule personne |
