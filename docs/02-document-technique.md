@@ -515,7 +515,12 @@ des choix de prudence, pas des normes :
 Exemple : si le mois 1 est janvier, le mois 8 tombe en août. L'arrêt de Jenkins et
 d'Artifactory passe alors en septembre, sans déplacer la fin de J3. Les deux
 services de GlossaLearn ne migrent en juillet que si deux personnes formées sont
-présentes.
+présentes. Le pilote, migré en mai et juin, pendant la préparation des examens,
+se teste en intégration : sa première release avec GitLab CI attend la fin des
+épreuves écrites. En 2027, OpenTofu passe en production avant le vendredi
+17 décembre, veille des vacances de Noël ; les deux dernières semaines servent à
+la documentation et au bilan, sans changement en production. Le calendrier de
+2027, mois par mois, est dans la proposition (annexe G.8).
 
 ### 4.2 Responsabilités
 
@@ -546,10 +551,10 @@ L'Expert DevOps, rattaché à Diego, pilote la transformation ; un suppléant
 volontaire de l'équipe plateforme peut prendre le relais. Les équipes
 restent responsables de ce qu'elles garderont ensuite : le pipeline et les
 serveurs pour l'équipe plateforme, les applications pour les équipes produit.
-Chaque tâche critique a toujours deux personnes capables de la faire seules
-(niveau 2 sur une échelle de 0 à 3). Les rôles
-sont proposés aux équipes, puis confirmés par Diego ; la liste des suppléants est
-dans la proposition (section 3.1).
+Chaque tâche critique a au moins deux personnes capables de la faire seules
+(niveau 2 sur une échelle de 0 à 3), et trois à la fin de J4 pour les tâches
+dont dépend la production. Les rôles sont proposés aux équipes, puis confirmés
+par Diego ; la liste des suppléants est dans la proposition (section 3.1).
 
 ### 4.3 Ressources
 
@@ -620,17 +625,20 @@ sont pris sur la marge. Le détail par action est en annexe A.
 | `INT-BAO` | OpenBao | J4 |
 
 **Budget.** Les outils retenus sont gratuits dans l'édition choisie. Les achats
-ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici.
+ci-dessous sont à faire chiffrer ; aucun montant n'est avancé ici. Hypothèse de
+départ : aucun budget supplémentaire en dehors du matériel de backup. La
+dernière colonne donne la réponse prévue si la direction refuse un achat.
 
-| À chiffrer | Jalon | Nécessité |
-|---|---|---|
-| Stockage de backup, supports amovibles, lieu de conservation | J1 | Indispensable |
-| Serveur supplémentaire | J1 à J3 | Si la capacité actuelle ne suffit pas |
-| Formations externes | J0 à J4 | Option, à décider par la direction : le plan repose sur des ateliers internes |
-| Audit RGAA par un prestataire | J3 | Option : regard extérieur sur l'audit interne |
-| Protection anti-DDoS de l'opérateur Internet ou de l'hébergeur | J1 | À vérifier d'abord : elle est parfois comprise dans le contrat |
-| Compensation des astreintes | À partir de J1 | Seulement si l'on-call dépasse les heures ouvrées |
-| GitLab Premium | — | Option : approbations obligatoires, environnements protégés |
+| À chiffrer | Jalon | Nécessité | Si la direction refuse |
+|---|---|---|---|
+| Stockage de backup, supports amovibles, lieu de conservation | J1 | Indispensable | La direction accepte par écrit le risque de perte des données ; backups gardés sur les serveurs existants, sans copie hors ligne |
+| Serveur supplémentaire | J1 à J3 | Si la capacité actuelle ne suffit pas | Moins de composants doublés en J3, en commençant par ceux dont dépendent les clients |
+| Formations externes | J0 à J4 | Option, à décider par la direction : le plan repose sur des ateliers internes | Ateliers internes, formation en situation de travail, ressources gratuites ; financement demandé à l'opérateur de compétences (proposition, annexe G.10) |
+| Audit RGAA par un prestataire | J3 | Option : regard extérieur sur l'audit interne | Audit interne seul : axe-core, lecteur d'écran et grille du RGAA |
+| Protection anti-DDoS de l'opérateur Internet ou de l'hébergeur | J1 | À vérifier d'abord : elle est parfois comprise dans le contrat | Limite de requêtes à l'API gateway (J3) ; filtrage demandé à l'opérateur pendant une attaque (section 5.6) |
+| Compensation des astreintes | À partir de J1 | Seulement si l'on-call dépasse les heures ouvrées | On-call limité aux heures ouvrées |
+| GitLab Premium | — | Option : approbations obligatoires, environnements protégés | Édition gratuite : main branch protégée et pipeline vert obligatoire (proposition, annexe D) |
+| Équipement de la salle, si les serveurs sont chez GlossaPro : onduleur, détecteur d'eau, sonde de température | J1 | À vérifier d'abord : une partie existe peut-être (proposition, annexe G.9) | Risque accepté par écrit ; températures lues par le monitoring sur les serveurs, si leurs sondes le permettent |
 
 ### 4.4 Indicateurs de succès
 
@@ -827,10 +835,13 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 | Ransomware | Procédure détaillée ci-dessous | Depuis le dernier backup sain ; au pire, depuis la dernière copie hors ligne |
 | Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
 | Fuite de données personnelles | Bloquer l'accès, changer les secrets, garder les logs ; notifier la CNIL dans les 72 h s'il y a un risque, et les personnes concernées si ce risque est élevé ([CNIL](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles)) | — |
+| Coupure de courant | Si un onduleur est en place : arrêt propre des serveurs avant la fin de son autonomie ; au retour du courant, redémarrage dans l'ordre écrit (recommandation 3) | Aucune si l'arrêt est propre ; sinon, restore |
+| Salle serveur perdue ou inaccessible (incendie, inondation) | Reconstruction ailleurs, chez un hébergeur ou dans le cloud : à la main avant J2, avec Ansible ensuite ; restore depuis la copie hors ligne (proposition, annexe G.9) | Depuis la dernière copie hors ligne |
 
 Le délai visé est d'une heure (RTO, hypothèse à valider) pour les incidents
-courants. Après un ransomware, il sera plus long : le premier exercice donnera
-une valeur réaliste. Pendant une attaque DDoS, il dépend aussi de l'opérateur.
+courants. Après un ransomware ou la perte de la salle, il sera plus long : le
+premier exercice donnera une valeur réaliste. Pendant une attaque DDoS, il
+dépend aussi de l'opérateur.
 
 **Recommandations.**
 
@@ -944,9 +955,11 @@ DSS v4.0.1, la norme des données de carte bancaire.
 | Équipe plateforme : 50 % du temps pour le projet | [Google, SRE Book](https://sre.google/sre-book/eliminating-toil/) | Au moins 50 % du temps de chaque SRE va aux projets, le reste à l'exploitation |
 | Référents Ops : 40 % ; équipes produit : 10 % ; Diego : 2 jours par mois | **Aucune norme** : hypothèses à valider avec Diego | — |
 | Jours travaillés : 19 par mois et par personne | Service Public, [congés payés](https://www.service-public.gouv.fr/particuliers/vosdroits/F2258) et [jours fériés](https://www.service-public.gouv.fr/particuliers/vosdroits/F2405) | Cinq semaines de congés par an. Pour 2027 : 261 jours du lundi au vendredi − 7 jours fériés − 25 jours de congés = 229 jours. Les jours de RTT ne sont pas connus |
+| Contrôle sur le vrai calendrier de 2027 : 254 jours ouvrés ; 25 jours de congés, dont trois semaines l'été, une à Noël, une en hiver ou au printemps | [Jours fériés 2027](https://calendrier.api.gouv.fr/jours-feries/metropole/2027.json) ; [calendrier scolaire](https://data.education.gouv.fr/explore/dataset/fr-en-calendrier-scolaire/) ; [L3141-19](https://code.travail.gouv.fr/code-du-travail/l3141-19) | Sept jours fériés tombent en semaine. Une fraction des congés d'au moins 12 jours ouvrables de suite. La répartition des congés est une hypothèse ; le résultat est dans la proposition (annexe G.8) |
 | Maladie : couverte par la marge | [Dares, 2013](https://www.fonction-publique.gouv.fr/files/files/ArchivePortailFP/www.fonction-publique.gouv.fr/files/files/publications/hors_collections/Absences-raisons-de-sante-2013.pdf) | Sur une semaine, environ 3 % des salariés absents pour raison de santé en été et 4 % en hiver, soit moins d'une personne sur 19 en moyenne. Données de 2003 à 2011 : simple ordre de grandeur |
 | Un jour sur cinq libre par équipe et par jalon : 80 % de charge au plus | **Aucune norme** : choix de prudence. Repères : [Shape Up](https://basecamp.com/shapeup/2.2-chapter-08) ; [manuel fondé sur le PMBOK 6](https://pressbooks.ulib.csuohio.edu/projectmanagement2ndedition/chapter/9-4-establishing-the-project-budget/) | Shape Up laisse 2 semaines sans travail planifié après chaque cycle de 6 semaines, soit 25 % du temps. Le PMBOK compte la réserve pour aléas dans le coût prévu du projet |
 | Suppléant : niveau 2 sur une échelle de 0 à 3 | [OpenClassrooms](https://openclassrooms.com/fr/courses/7906236-ameliorez-l-efficacite-de-votre-equipe/8043531-definissez-le-niveau-actuel-des-competences) | 0 : aucune connaissance ; 1 : fait avec de l'accompagnement ; 2 : autonome ; 3 : capable de former |
+| Trois personnes pour les tâches dont dépend la production, à la fin de J4 | **Aucune norme** : règle de prudence | Avec deux personnes, une absence pendant les congés de l'autre laisse la tâche sans personne |
 | Deux exemplaires par service | [Google, SRE Book](https://sre.google/sre-book/service-best-practices/) | Deux de plus que le nécessaire pendant un pic (N + 2). Écart assumé : un seul de plus, car GlossaPro n'a que 4 serveurs physiques |
 | Fourchette de − 25 % à + 75 % | PMBOK Guide, 6e édition, cité par [Rebel's Guide to PM](https://rebelsguidetopm.com/rom-estimate/) | Précision d'un ordre de grandeur en début de projet |
 | Ouverture du coffre : 3 parts sur 5 | [OpenBao](https://openbao.org/docs/commands/operator/init/) ; PCI DSS, 3.7.6 | Réglage par défaut ; une clé ne dépend jamais d'une seule personne |
@@ -980,7 +993,8 @@ J1.
 [MongoDB](https://www.mongodb.com/docs/manual/core/security-encryption-at-rest/),
 [pgBackRest](https://pgbackrest.org/configuration.html).
 
-Sources consultées le 15/12/2026 ; jours travaillés et maladie, le 21/12/2026.
+Sources consultées le 15/12/2026 ; jours travaillés et maladie, le 21/12/2026 ;
+calendrier de 2027 et règle des trois personnes, le 22/12/2026.
 
 ### Annexe C. Démonstrateur, extraits et exemple de pipeline
 

@@ -30,7 +30,9 @@ ordre de grandeur, à affiner à la fin de chaque jalon (section 4.4).
 et un changement imposé est souvent mal suivi. Les rôles sont donc proposés
 avant d'être confirmés, chaque rôle critique a un suppléant qui sait le tenir
 seul, chaque équipe garde un jour sur cinq libre pour les imprévus, et le
-calendrier tient compte des absences (sections 3 et 4.4).
+calendrier tient compte des absences (sections 3 et 4.4). Les situations
+prévisibles, comme une absence, une réticence, un budget refusé ou une panne
+des locaux, ont une réponse écrite d'avance (annexe G).
 
 **Ce que la direction doit décider.** Sept points, dont le remplacement des
 cinq approbations et la perte de données acceptée (section 6).
@@ -182,10 +184,14 @@ entre Dev et Ops, donc un passage de relais de plus.
 [DevOps Topologies](https://web.devopstopologies.com/) classe ce modèle parmi
 les organisations à éviter.
 
-**Règle des deux personnes.** Chaque tâche critique est maîtrisée par au moins
-deux personnes : release, restore, gestion des secrets, maintenance du pipeline.
-Chaque procédure critique est écrite, puis testée par une personne qui ne l'a pas
-rédigée. Chaque rôle critique a un suppléant :
+**Deux personnes au moins, trois pour la production.** Chaque tâche critique est
+maîtrisée par au moins deux personnes à la fin de J2. Pour les tâches dont
+dépend la production (release et rollback, restore, gestion des secrets,
+maintenance du pipeline, réponse aux alertes), il en faut trois à la fin de J4 :
+avec deux personnes, une absence pendant les congés de l'autre laisse la tâche
+sans personne. C'est une règle de prudence, pas une norme (document technique,
+annexe B). Chaque procédure critique est écrite, puis testée par une personne
+qui ne l'a pas rédigée. Chaque rôle critique a un suppléant :
 
 | Rôle critique | Qui le tient aujourd'hui | Suppléant proposé |
 |---|---|---|
@@ -221,7 +227,10 @@ personne ([OpenClassrooms](https://openclassrooms.com/fr/courses/7906236-amelior
 - **Un chiffre suivi chaque mois** : le nombre de tâches critiques qu'une seule
   personne sait faire seule. Objectif : zéro à la fin de J2 (hypothèse). Les
   services Python, qui n'ont aucun titulaire, dépendent de la décision de la
-  direction en J0.
+  direction en J0. À partir de J3, le suivi compte aussi les tâches de
+  production que moins de trois personnes savent faire : objectif zéro à la fin
+  de J4. La troisième personne apprend par la rotation des tâches déjà prévues,
+  sans jour de formation en plus (hypothèse, vérifiée à la fin de J3).
 
 **Une mise en place progressive.** Les releases ne s'arrêtent pas pendant le
 changement :
@@ -301,6 +310,10 @@ seulement si son risque l'exige.
 | Livrer un hotfix | L'équipe produit et son référent Ops | Mêmes contrôles automatiques ; post-mortem si l'incident est majeur |
 | Changer un outil commun | L'équipe plateforme, avec l'accord de Diego | Grille de la section 5.1 |
 | Changer une priorité, un budget ou un objectif | Maryam Karim | Proposition de Diego |
+
+En cas d'imprévu, chaque niveau décide dans sa limite, et la décision remonte
+dès qu'un dépassement est prévu. En l'absence de Diego, Maryam Karim arbitre
+(annexe G.12).
 
 ### 3.4 Accompagnement au changement et formation
 
@@ -397,6 +410,19 @@ Chaque formation s'appuie sur un cas réel de GlossaPro. Les supports sont
 accessibles aux personnes en situation de handicap (titres structurés,
 sous-titres des vidéos, textes alternatifs).
 
+**Mesurer l'effet des formations.** Une seule mesure par niveau du modèle de
+[Kirkpatrick](https://www.kirkpatrickpartners.com/the-kirkpatrick-model/), pour
+ne pas alourdir le suivi :
+
+| Niveau | Question | Mesure |
+|---|---|---|
+| 1. Réaction | La formation est-elle jugée utile ? | Une question en fin d'atelier, notée de 1 à 5 : « Cet atelier vous servira-t-il dans votre travail ? » |
+| 2. Apprentissage | La personne sait-elle faire ? | Le niveau de 0 à 3 de la matrice, avant et après |
+| 3. Comportement | La pratique change-t-elle au travail ? | Une pratique vue dans GitLab à l'échelle de l'équipe, par exemple la part des merge requests qui ajoutent des tests |
+| 4. Résultats | Le projet en profite-t-il ? | Les métriques DORA de la section 5.2 |
+
+Comme les métriques, ces mesures ne servent jamais à noter une personne.
+
 **Ce qui est compté, ce qui ne l'est pas.**
 
 - **Dans le planning** : les ateliers internes ci-dessus, soit 93 jours de travail
@@ -404,7 +430,10 @@ sous-titres des vidéos, textes alternatifs).
 - **En plus** : la préparation des ateliers, faite par l'Expert DevOps. Si Ahmed ou
   Mathieu en anime un, son temps de préparation est ajouté à la charge.
 - **Sur décision de la direction** : les formations externes. Elles demandent un
-  budget et des jours qui ne sont pas dans ce plan.
+  budget et des jours qui ne sont pas dans ce plan. Hypothèse de départ : aucun
+  budget supplémentaire. Restent alors les ateliers internes, la formation en
+  situation de travail, les ressources gratuites et une demande de financement à
+  l'opérateur de compétences (annexe G.10).
 
 ## 4. Stratégie d'automatisation et d'amélioration des processus
 
@@ -584,21 +613,33 @@ proposition. Une journée (j) est le travail d'une personne pendant un jour.
   non utilisé revient au travail habituel de l'équipe. Le pilotage (Expert DevOps
   et Diego) s'ajoute à ce total.
 - **Périodes à éviter.** Le projet démarre au retour d'une période de congés, pas
-  juste avant. Aucune étape risquée n'a lieu pendant les vacances scolaires, en fin
-  d'année ou pendant un pic de GlossaLearn (document technique, section 4.1).
+  juste avant. Aucune étape risquée n'a lieu lors d'un pic de GlossaLearn ni
+  pendant les congés de fin d'année ; pendant les autres vacances scolaires,
+  seulement si deux personnes formées sont présentes (document technique,
+  section 4.1). Avec un départ en janvier 2027, la première release du pilote
+  attend la fin des épreuves écrites de juin, et rien ne change en production à
+  partir du vendredi 17 décembre, veille des vacances. Le calendrier mois par
+  mois et un contrôle de charge avec de vrais congés sont en annexe G.8.
 - **Précision.** C'est un ordre de grandeur : le besoin réel peut aller de 410 à
   955 j environ. Dans le cas le plus défavorable, J4 est reporté ; ce qui protège
   et accélère passe d'abord.
 - **Achats à faire chiffrer.** Indispensable : le matériel de backup. Selon la
   capacité actuelle : un serveur de plus. En option : formations externes, audit
   RGAA par un prestataire, GitLab Premium. Aucun montant n'est avancé sans devis.
+  Hypothèse de départ : aucun budget supplémentaire en dehors du matériel de
+  backup. La réponse prévue à chaque refus est dans le document technique
+  (section 4.3).
 
 Le calendrier détaillé, les responsables et les références de ces valeurs sont
 dans le document technique (section 4 et annexes A et B).
 
 **Application pilote.** L'interface de GlossaLearn passe la première dans le
 nouveau pipeline : elle n'a pas de base de données, et son équipe compte un
-expert. L'ancienne chaîne reste disponible jusqu'à la validation de la nouvelle.
+expert. Sa migration tombe aux mois 5 et 6, peut-être pendant la préparation des
+examens, quand GlossaLearn est le plus chargé : elle se fait et se teste alors
+en intégration, et la première release avec GitLab CI attend la fin des
+épreuves écrites (annexe G.8). L'ancienne chaîne reste disponible jusqu'à la
+validation de la nouvelle.
 
 **GlossaFlow juste après.** C'est là que les délais de déploiement pèsent le plus,
 mais l'équipe n'a pas d'expert : le pilote règle les premières difficultés avant
@@ -745,7 +786,7 @@ sections 2.4 et 3.4.
 | Chaque mois | Métriques DORA et SLO | Livre-t-on plus vite sans perdre en stabilité ? |
 | Chaque mois | Charge et avancement | Les jours réels dépassent-ils les jours prévus ? Une équipe dépasse-t-elle 80 % de charge ? Combien de tâches critiques une seule personne sait-elle faire ? |
 | À chaque incident majeur | Post-mortem | Qu'est-ce qui a permis l'incident, et que change-t-on ? |
-| À la fin de chaque jalon | Rétrospective et critères de sortie | Peut-on passer au jalon suivant ? |
+| À la fin de chaque jalon | Rétrospective, critères de sortie et stress test du plan (annexe G.11) | Peut-on passer au jalon suivant ? Le plan tient-il face aux quatre scénarios ? |
 | Chaque trimestre | Restore depuis la copie hors ligne ; versions et fins de support des outils | Sait-on encore restaurer ? Un outil est-il à remplacer ? |
 | Chaque année | Grille des outils, objectifs, obligations légales | Les choix sont-ils encore adaptés à l'entreprise ? |
 
@@ -778,14 +819,16 @@ Les bénéfices attendus sont dans la synthèse, en tête de document.
 6. Faire chiffrer le matériel de backup et confirmer le temps réservé à chaque
    équipe (section 4.4).
 7. Confirmer les points inconnus : capacité des serveurs, édition de GitLab, outil
-   de monitoring actuel, messagerie, protection anti-DDoS de l'opérateur.
+   de monitoring actuel, messagerie, protection anti-DDoS de l'opérateur,
+   emplacement des serveurs (salle de l'entreprise ou hébergeur), effectif de
+   l'entreprise et ville du siège (annexe G).
 
 **Prochaines étapes.**
 
 | Étape | Responsable |
 |---|---|
 | Valider cette proposition et les décisions ci-dessous | Maryam Karim |
-| Présenter la démarche aux équipes, puis recevoir chaque personne en entretien | Expert DevOps, avec Diego |
+| Présenter la démarche aux équipes et animer le pre-mortem (annexe G.11), puis recevoir chaque personne en entretien | Expert DevOps, avec Diego |
 | Proposer les rôles aux volontaires, puis confirmer les référents et les suppléants | Diego, sur proposition de l'Expert DevOps |
 | Corriger les 5 failles urgentes | Équipes produit, avec l'équipe plateforme |
 | Lancer les quick wins et mesurer les valeurs de départ | Toutes les équipes, coordonnées par l'Expert DevOps |
@@ -860,6 +903,7 @@ n'avaient pas été prévues.
 | On-call | Personne joignable pour traiter un incident |
 | Pipeline | Suite d'étapes automatiques, du code à la livraison ; « vert » s'il a réussi, « rouge » s'il a échoué |
 | Post-mortem | Analyse écrite d'un incident, pour éviter qu'il se reproduise |
+| Pre-mortem | Atelier où l'on imagine que le projet a échoué, pour en trouver les causes avant qu'elles arrivent |
 | Quick win | Action utile, rapide et peu coûteuse |
 | Registry | Espace de stockage des artifacts ou des images de containers |
 | Release | Mise à disposition d'une nouvelle version aux utilisateurs |
@@ -873,6 +917,7 @@ n'avaient pas été prévues.
 | SAST | Static Application Security Testing : recherche de failles dans le code, sans l'exécuter |
 | SLO | Service Level Objective : niveau de service visé, par exemple 99,5 % de disponibilité |
 | Smoke test | Vérification rapide, juste après une installation, que l'essentiel fonctionne |
+| Stress test d'un plan | Confrontation d'un plan à plusieurs scénarios, pour voir s'il tient |
 
 ### Annexe D. Quick wins : précisions de mise en œuvre
 
@@ -973,8 +1018,9 @@ parcours professionnel organisé par l'employeur
 | Service Python | À remplir | 0, 1, 2 ou 3 | Oui ou non | Oui ou non |
 
 - Une compétence critique est couverte quand au moins deux personnes ont le
-  niveau 2 ou 3. Si la personne et l'Expert DevOps ne donnent pas le même niveau,
-  ils partent d'exemples de travail récents.
+  niveau 2 ou 3 ; pour les tâches dont dépend la production, trois personnes à
+  la fin de J4 (section 3.1). Si la personne et l'Expert DevOps ne donnent pas
+  le même niveau, ils partent d'exemples de travail récents.
 
 - La CNIL admet le suivi des compétences et des souhaits d'un salarié
   ([référentiel de gestion du personnel](https://www.cnil.fr/sites/cnil/files/atoms/files/referentiel_grh_novembre_2019_0.pdf)).
@@ -996,7 +1042,469 @@ départ, revues avec Diego à la fin de chaque jalon.
 | Refus ou retrait d'une personne | Moyenne | Moyenne | Entretiens, volontariat | Les cinq réponses de la section 3.4 | Expert DevOps |
 | Conflit entre Dev et Ops | Moyenne | Moyenne | Objectifs communs, charte d'équipe | Écoute, règle écrite, arbitrage | Diego |
 | Relâchement après une urgence ou des congés | Moyenne | Moyenne | Démarrage au retour des congés | Point d'équipe court : objectif et procédures | Expert DevOps |
-| Départ d'une personne clé | Faible | Forte | Règle des deux personnes, chiffre suivi chaque mois | Suppléant, passage de relais, recrutement | Diego |
+| Départ d'une personne clé | Faible | Forte | Deux personnes au moins par tâche critique, trois pour la production ; chiffre suivi chaque mois | Suppléant, passage de relais, recrutement ; comptes fermés et secrets changés le jour du départ | Diego |
 | Absence de l'Expert DevOps | Faible | Forte | Feuille de route dans Git, suppléant | Le suppléant pilote ; les équipes gardent leurs responsabilités | Diego |
+| Absence de Diego lors d'une décision | Moyenne | Moyenne | Maryam Karim désignée pour arbitrer | Maryam Karim arbitre ; l'Expert DevOps garde les décisions courantes | Maryam Karim |
+
+Les situations plus rares, les scénarios et les réponses prévues sont en
+annexe G.
 
 Sources de cette annexe consultées le 21/12/2026.
+
+### Annexe G. Scénarios et plans de réponse
+
+Aucun projet ne se déroule exactement comme prévu. Cette annexe écrit à
+l'avance des hypothèses et des réponses, pour ne pas improviser sous la
+pression. Elle complète le registre des risques humains (annexe F) et la
+continuité de service (document technique, section 5.6). La synthèse (G.1)
+suffit pour la direction ; le reste sert de catalogue quand une situation se
+présente. Les hypothèses sont revues à la fin de chaque jalon (G.11).
+
+#### G.1 Synthèse
+
+**Quatre scénarios pour le projet** (détail en G.3). Le plan de la section 4.4
+correspond au scénario 3 : aucun budget supplémentaire en dehors du matériel de
+backup (hypothèse de départ), et une équipe disponible au niveau prévu. Les
+signes décrits en G.3, relus chaque mois, montrent si le projet glisse vers un
+autre scénario.
+
+| | Budget accordé | Aucun budget supplémentaire |
+|---|---|---|
+| **Équipe disponible** | 1. Le plan prévu, avec des formations externes si elles sont utiles | 3. Le plan prévu, avec des formations internes et gratuites |
+| **Équipe sous tension** | 2. Le plan prévu, allégé par une aide extérieure ciblée | 4. Les besoins *Must have* d'abord ; J4 reporté plutôt qu'une équipe épuisée |
+
+**Dix situations parmi les plus probables** (estimations de départ ; détail en
+G.7).
+
+| Situation | Réponse prévue | Décide |
+|---|---|---|
+| Congés d'été et de fin d'année | Dates demandées dès J0 ; une étape risquée seulement si deux personnes formées sont présentes ; suppléants testés en été | Expert DevOps |
+| Épidémie d'hiver, plusieurs absences | Marge d'un jour sur cinq ; au-delà, seules la production et la sécurité continuent | Expert DevOps, puis Diego |
+| Équipe au-dessus de 80 % de charge | Une action décalée ; les tests ne sont jamais réduits | Diego |
+| Pic de GlossaLearn pendant une étape prévue | Travail en intégration ; release après le pic | Expert DevOps |
+| Une personne clé ne souhaite pas transmettre | Plan B sans elle : documentation à partir de la configuration et du code, autre binôme, appui extérieur | Diego |
+| Budget refusé | Formation en situation de travail, financement de l'opérateur de compétences (OPCO), ressources gratuites ; J4 reporté si besoin | Maryam Karim |
+| Diego absent lors d'une décision | Maryam Karim arbitre | Maryam Karim |
+| Départ d'une personne | Passage de relais ; comptes fermés et secrets changés le jour du départ | Diego |
+| Coupure de courant ou panne de climatisation | Arrêt propre, puis redémarrage dans l'ordre écrit | Équipe plateforme |
+| Consultation du comité social et économique | Préparée en J0 avec les ressources humaines | Diego |
+
+#### G.2 Mode d'emploi
+
+Chaque situation se lit en six colonnes : la situation, le premier signe, la
+réponse prévue, un plan B, qui décide, et l'effet sur le calendrier. Quatre
+règles valent partout :
+
+1. **On planifie des disponibilités, pas des motifs.** Aucune donnée sur la
+   santé, la famille ou la vie privée n'est demandée ni notée (G.13).
+2. **Un plan B ne dépend jamais de la personne qui ne peut pas ou ne souhaite
+   pas.** Personne n'est contraint : le travail passe par un autre chemin.
+3. **Ni récompense ni sanction comme levier** (section 3.4).
+4. **Chaque niveau décide dans sa limite**, et la décision remonte au-delà
+   (G.12).
+
+Les situations sont regroupées en six familles, propres à ce projet. C'est la
+démarche du guide de plan de continuité d'activité du Secrétariat général de
+la défense et de la sécurité nationale : identifier les risques « de toutes
+natures », puis les regrouper par scénarios
+([SGDSN, 2013](https://armement.defense.gouv.fr/sites/default/files/2022-04/20130612_NP_SGDSN_guide_pca.pdf)).
+
+#### G.3 Quatre scénarios pour le projet
+
+La méthode vient de la boîte à outils de prospective du gouvernement
+britannique
+([Futures Toolkit](https://www.gov.uk/government/publications/futures-toolkit-for-policy-makers-and-analysts/the-futures-toolkit-html)) :
+retenir deux incertitudes à la fois fortes et importantes pour le projet,
+indépendantes l'une de l'autre, puis croiser leurs valeurs. On obtient quatre
+scénarios contrastés. La méthode est conçue pour le long terme ; elle est
+appliquée ici à un projet d'un an.
+
+- **La disponibilité de l'équipe.** Le rapport annuel montre une forte
+  pression (G.4), mais personne ne l'a encore mesurée.
+- **Le budget pour des achats et de l'aide extérieure** : formations externes,
+  prestataire, serveur supplémentaire. La direction ne l'a pas encore décidé.
+  Le matériel de backup reste indispensable dans les quatre scénarios.
+
+Deux autres incertitudes ne servent pas d'axes : le soutien de la direction,
+qui a commandé cette étude, et l'ampleur réelle du travail, déjà couverte par
+la fourchette de 410 à 955 j (section 4.4).
+
+| Scénario | Périmètre | Calendrier | Formation | Aide extérieure |
+|---|---|---|---|---|
+| 1. Équipe disponible, budget accordé | Tout le plan | 12 mois | Ateliers internes ; formations externes si elles sont utiles | Ponctuelle |
+| 2. Équipe sous tension, budget accordé | Tout le plan | 12 mois ; J4 décalé si la charge reste au-dessus de 80 % | Ateliers internes d'abord | Sur une tâche précise, pour soulager l'équipe |
+| 3. Équipe disponible, aucun budget supplémentaire | Tout le plan : c'est le plan de la section 4.4 | 12 mois | Ateliers internes, formation en situation de travail, ressources gratuites, OPCO (G.10) | Aucune |
+| 4. Équipe sous tension, aucun budget supplémentaire | Besoins *Must have* d'abord (276 j) | Allongé : J4 reporté | Comme le scénario 3 | Aucune |
+
+Passer au scénario 4 change les priorités : Maryam Karim le décide, sur
+proposition de Diego (section 3.3).
+
+**Les signes qui montrent dans quel scénario on se trouve**, relus à la revue
+mensuelle :
+
+- une équipe au-dessus de 80 % de charge deux mois de suite ;
+- des retards répétés ou des ateliers manqués ;
+- des interventions fréquentes hors des heures ouvrées ;
+- la réponse de la direction sur chaque achat (document technique,
+  section 4.3).
+
+#### G.4 L'équipe est-elle sous tension ?
+
+Le rapport annuel ne mesure pas le stress. Il montre en revanche plusieurs
+facteurs de risques psychosociaux, rangés ici selon les six familles de
+l'[INRS](https://www.inrs.fr/risques/psychosociaux/facteurs-risques.html). Ce
+sont des hypothèses à vérifier en entretien, pas un diagnostic.
+
+| Famille (INRS) | Ce que montre le rapport annuel | Ce que fait le projet |
+|---|---|---|
+| Intensité et temps de travail | Déploiements de 8 h au lieu des 2 h prévues ; 10 bugs critiques découverts après le dernier déploiement (p. 6) | Automatiser d'abord ce qui retire du travail manuel ; 80 % de charge au plus |
+| Manque d'autonomie | Approbation de cinq personnes, qui ajoute 24 h en moyenne (p. 9) | Une revue par un pair et un pipeline vert (QW1) ; un référent Ops en plus pour un changement à risque (section 3.3) |
+| Rapports sociaux dégradés | Erreurs de communication entre équipes : 4 h de retard en plus (p. 6) | Équipes produit avec Dev et Ops, canal commun, post-mortem sans recherche de coupable |
+| Insécurité de la situation de travail | Le projet automatise des tâches des Ops (étapes S08 à S11 du rapport d'analyse) | Annoncer tôt qu'aucun poste n'est supprimé ; rôles proposés aux volontaires |
+| Exigences émotionnelles | Non documenté | À écouter en entretien |
+| Conflits de valeurs | Non documenté | À écouter en entretien |
+
+Le projet crée lui-même une part de cette insécurité : l'INRS range dans cette
+famille la peur de perdre son emploi et les changements non maîtrisés. D'où
+l'annonce, dès la présentation aux équipes, qu'aucun poste n'est supprimé.
+
+**Si l'équipe n'est pas sous tension**, le risque change : l'urgence peut ne
+pas être perçue. On insiste alors sur la première étape d'ADKAR, *Awareness*,
+avec les chiffres du rapport (section 3.4).
+
+#### G.5 Quatre profils, selon la compétence et l'envie
+
+Pour chaque compétence, la matrice de la section 3.4 répond à deux questions :
+la personne sait-elle faire seule, et souhaite-t-elle apprendre ou transmettre ?
+La matrice « compétence et envie » de Max Landsberg croise ces deux questions
+([Mind Tools](https://www.mindtools.com/a4uva7f/the-skillwill-matrix/)) ; la
+grille ci-dessous l'adapte au but du projet : transmettre, et ne dépendre de
+personne. Un profil décrit une situation, pour une compétence et à un moment
+donnés : ce n'est jamais une étiquette posée sur une personne.
+
+| | Souhaite apprendre ou transmettre | Ne le souhaite pas, ou pas maintenant |
+|---|---|---|
+| **Sait faire seule (niveau 2 ou 3)** | Transmettre : binôme, rotation des tâches rares, atelier si la personne le souhaite | Respecter et sécuriser : une autre personne est formée à partir de la configuration, du code et des scripts, par une formation ou un appui extérieur |
+| **Pas encore (niveau 0 ou 1)** | Former en premier : les personnes curieuses, qui posent des questions, passent d'abord, puis aident les autres si elles le souhaitent | Comprendre : chercher la cause en entretien (charge, crainte, intérêt) ; proposer sans imposer ; en reparler au jalon suivant |
+
+**Savoir faire n'est pas savoir expliquer.** Une personne experte et volontaire
+peut avoir du mal à transmettre ce qui lui paraît évident. On sépare alors
+faire et expliquer :
+
+1. la personne experte montre la tâche sur un cas réel ;
+2. la personne qui apprend rédige la procédure ;
+3. la personne experte la relit et la corrige ;
+4. l'Expert DevOps anime les temps de recul : ce qui était attendu, ce qui
+   s'est passé, ce qui change ;
+5. une troisième personne teste la procédure, comme toute procédure critique
+   (section 3.1).
+
+Ce découpage suit le cadre légal de la formation en situation de travail : un
+formateur désigné à l'avance, des temps de recul et une évaluation (G.10). Une
+courte formation de formateur peut aussi être proposée à la personne experte.
+
+#### G.6 Personne par personne
+
+Cette table part de l'organigramme : rôle et niveau de métier, en anglais comme
+dans la source. Le niveau est celui du métier, pas le niveau en DevOps. Rien
+n'y est dit de l'envie ni des disponibilités de chacun : les colonnes « Si
+d'accord » et « Sinon » sont des hypothèses, confirmées ou corrigées en
+entretien (annexe F).
+
+| Personne | Rôle et niveau | Ce qui est proposé | Si d'accord | Sinon |
+|---|---|---|---|---|
+| Maryam Karim | CTO | Soutenir la démarche ; protéger le temps réservé ; arbitrer en l'absence de Diego | Plan prévu | Si les priorités changent : décision écrite, besoins *Must have* d'abord, J4 reporté |
+| Diego | Responsable infrastructure | Arbitrer, valider les jalons, décider d'un décalage | Plan prévu | Pendant une absence, Maryam Karim arbitre ; l'Expert DevOps garde les décisions courantes |
+| Expert DevOps | Rôle nouveau | Piloter, former, suivre les indicateurs | Plan prévu | Pendant une absence, le suppléant de l'équipe plateforme pilote ; la feuille de route est dans Git |
+| Product Owners | Rôle cité, absent de l'organigramme | Un par produit, à nommer : fixer les priorités du produit | Priorités claires à chaque jalon | Diego fixe les priorités en attendant, au risque de ralentir |
+| Léa | UX Designer, beginner | Apprendre l'accessibilité avant l'audit de J3 | Formation en premier, puis binôme sur l'audit commenté | Formation commune de J3 seulement |
+| Elise | UX Designer, confirmed | Porter l'accessibilité de GlossaLearn ; relire l'UX de GlossaFlow pendant une absence | Anime l'audit commenté | Audit par un prestataire si un budget est ouvert, sinon par l'équipe, avec axe-core |
+| Ahmed | Backend Developer, expert | Transmettre le backend de GlossaLearn en binôme ; appui aux autres équipes | Binôme avec Clara ; l'Expert DevOps anime les temps de recul | Clara apprend à partir du code et des tests, par une formation ou un appui extérieur ; rien de plus n'est demandé à Ahmed |
+| Clara | Backend Developer, confirmed | Suppléer Ahmed : seule personne backend confirmed de l'équipe (section 3.1) | Niveau 2 visé à la fin de J2 | Thomas, avec un accompagnement plus long, ou un appui extérieur |
+| Thomas | Backend Developer, beginner | Tests automatisés en J1, puis pipeline | Formation dans le premier groupe ; troisième personne pour la release du backend à la fin de J4 | Ateliers communs ; aucun rôle critique |
+| Marc | Frontend Developer, confirmed | Mener la migration du pilote avec l'équipe plateforme | Binôme avec Sophie | Sophie la mène, avec l'Expert DevOps |
+| Sophie | Frontend Developer, confirmed | Suppléer la release et le rollback de l'interface | Releases à tour de rôle avec Marc | Lucas ou Pierre, en binôme, si l'une de ces personnes est volontaire |
+| Lucas et Pierre | Frontend Developers, beginner | Tests de l'interface en J1, puis release | L'une des deux personnes devient la troisième pour la release de l'interface à la fin de J4 | Ateliers communs ; aucun rôle critique |
+| Sarah | UX Designer, confirmed | Porter l'accessibilité de GlossaFlow | Formation de J3, puis audit commenté | Règles d'accessibilité écrites dans les critères d'acceptation ; Elise relit pendant une absence, si ce rôle lui convient |
+| Rami | Backend Developer, confirmed | Transmettre le backend de GlossaFlow à Anis | Formation en situation de travail ; niveau 2 visé pour Anis à la fin de J2, sur les tâches courantes | Anis apprend à partir du code, par une formation ; appui extérieur ponctuel si la direction l'accepte |
+| Anis | Backend Developer, beginner | Suppléer Rami sur les tâches courantes : déployer, restaurer, lire une alerte (section 3.1) | Binôme avec Rami | Tâches d'exploitation confiées au référent Ops de GlossaFlow ; pour le code, appui extérieur à chiffrer |
+| Leila | Frontend Developer, confirmed | Transmettre l'interface de GlossaFlow à Julien | Binôme avec Julien | Julien apprend à partir du code, par une formation |
+| Julien | Frontend Developer, beginner | Suppléer Leila sur les tâches courantes | Binôme avec Leila | Tâches d'exploitation confiées au référent Ops ; appui extérieur ponctuel |
+| Khaled et Nadia | Integration Engineers, confirmed | Rejoindre l'équipe plateforme ; selon leurs souhaits, l'une des deux personnes supplée Mathieu (serveurs, backups, restore), l'autre prend le rôle de référent sécurité | Tâches rares faites à tour de rôle avec Mathieu ; formation aux failles courantes | Si une personne refuse, l'autre ; si les deux refusent, formation externe ou appui extérieur pour la sécurité |
+| Mathieu | Production Engineer, expert | Rejoindre l'équipe plateforme ; transmettre serveurs, backups et restore | Binôme, rotation, formation en situation de travail | Missions actuelles gardées ; l'équipe plateforme documente les serveurs à partir de leur configuration et des scripts existants, avec une formation ou un appui extérieur si besoin |
+| David et Olivia | Production Engineers, confirmed | Devenir référents Ops, un par équipe produit, selon leurs souhaits | Chaque personne rejoint une équipe produit ; les deux se suppléent | Un seul référent pour les deux produits pendant un temps, avec l'appui de l'équipe plateforme |
+| Les cinq personnes qui approuvent aujourd'hui | Non nommées dans les sources | Passer à la revue par un pair et au pipeline vert (QW1) ; relire les changements à risque | Revue unique dès J0 | Décision de la direction (section 6) ; une approbation gardée pendant un essai pour les changements à risque |
+| Services Python | Aucun titulaire | Former une personne volontaire ou recruter (décision de J0) | Formation et binôme | Appui extérieur temporaire, à chiffrer, puis recrutement |
+
+#### G.7 Catalogue des situations
+
+Les situations sont rangées en six familles. La colonne « Calendrier » donne
+l'effet attendu sur le planning.
+
+**Volonté et compétences.**
+
+| Situation | Premier signe | Réponse prévue | Plan B | Décide | Calendrier |
+|---|---|---|---|---|---|
+| Une personne experte ne souhaite pas transmettre | Refus en entretien, binôme repoussé | Écouter la raison ; alléger ; proposer un autre format | Documentation écrite à partir de la configuration, du code et des scripts ; formation ou appui extérieur | Diego | Le suppléant atteint le niveau 2 plus tard |
+| Une personne experte accepte, mais l'explication ne passe pas | La personne qui apprend reste au niveau 1 | Séparer faire et expliquer (G.5) | Formation externe pour la personne qui apprend | Expert DevOps | Aucun |
+| Une personne curieuse pose beaucoup de questions | Questions en atelier, demandes d'accès | La former en premier, si elle le souhaite ; elle aide ensuite les autres | — | Expert DevOps | Gain possible |
+| Une personne demande à changer d'équipe ou de rôle | Demande en entretien | Étude avec Diego et les ressources humaines ; passage de relais avant le changement | Changement à la fin du jalon en cours | Diego | Un jalon au plus |
+| Les Ops craignent pour leur poste | Questions sur l'avenir, retrait | Redire qu'aucun poste n'est supprimé ; montrer les nouveaux rôles ; associer les Ops aux règles du pipeline | — | Diego | Aucun |
+| Un refus persiste après les cinq réponses de la section 3.4 | Même blocage à deux jalons de suite | Arbitrage de Diego seulement si la sécurité, la loi ou les données des clients sont en jeu | Le travail passe par une autre personne ou un autre format ; aucune sanction | Diego | Une action décalée |
+| Une personne en stage est proposée comme suppléante | Proposition en J0 | Refus : un stage ne tient pas un poste permanent et ne remplace pas une absence (G.10) | Suppléant choisi parmi les salariés | Diego | Aucun |
+| Une personne annonce son départ | Démission ou fin de contrat | Passage de relais pendant le préavis ; comptes fermés et secrets changés le jour du départ (G.10) | Suppléant ; recrutement | Diego | Selon le rôle |
+| Une personne demande que ses nouvelles compétences soient reconnues | Demande en entretien | Compétences notées dans la matrice ; sujet porté à l'entretien de parcours professionnel ; salaire et poste relèvent de Diego et des ressources humaines | — | Diego et ressources humaines | Aucun |
+| Une nouvelle personne arrive | Recrutement confirmé | Le README du pipeline et les procédures servent de point de départ ; une personne référente pendant le premier mois | — | Expert DevOps | Aucun |
+
+**Disponibilités.**
+
+| Situation | Premier signe | Réponse prévue | Plan B | Décide | Calendrier |
+|---|---|---|---|---|---|
+| Congés d'été et de fin d'année | Dates données en entretien | Une étape risquée seulement si deux personnes formées sont présentes ; test des suppléants en été (section 3.1) | Action décalée après la période | Expert DevOps | Prévu en G.8 |
+| Vacances scolaires d'hiver, de printemps et de la Toussaint | Calendrier officiel | Même règle : deux personnes formées présentes la semaine d'une opération et la suivante | Action décalée | Expert DevOps | Prévu en G.8 |
+| Épidémie d'hiver : plusieurs absences en même temps | Absences signalées dans la semaine | Marge d'un jour sur cinq ; si besoin, seules la production et les correctifs de sécurité continuent | Jalon décalé | Expert DevOps, puis Diego | Une à deux semaines (hypothèse) |
+| Pandémie : absences nombreuses et locaux fermés | Consignes des autorités | Télétravail pour la continuité de l'activité (G.10) ; seules la production et la sécurité continuent | Projet suspendu, puis reprogrammé | Maryam Karim | Selon la durée |
+| Absence longue et imprévue d'une personne clé | Absence au-delà d'une semaine ; le motif n'est pas demandé | Le suppléant prend la main ; une action est décalée | Appui extérieur ponctuel | Diego | Une action décalée |
+| Absence longue annoncée à l'avance | Dates données par la personne | Passage de relais avant le départ ; procédure relue par le suppléant | — | Expert DevOps | Aucun |
+| Diego absent lors d'une décision | Absence connue ou imprévue | Maryam Karim arbitre ; l'Expert DevOps garde les décisions courantes | — | Maryam Karim | Aucun |
+| Expert DevOps absent | Absence | Le suppléant de l'équipe plateforme pilote | Diego reprend le suivi | Diego | Aucun à court terme |
+| Product Owner non nommé | Aucun nom à la fin de J0 | Diego fixe les priorités en attendant | — | Maryam Karim | Risque de retard |
+| Locaux inaccessibles quelques jours : neige, crue, transports | Alerte météo, transports perturbés | Télétravail si l'accès à distance le permet | Opérations reportées | Diego | Quelques jours |
+
+**Charge et climat de l'équipe.**
+
+| Situation | Premier signe | Réponse prévue | Plan B | Décide | Calendrier |
+|---|---|---|---|---|---|
+| Une équipe dépasse 80 % de charge | Revue mensuelle, deux mois de suite | Décaler une action ; ne jamais réduire les tests | Scénario 4 : besoins *Must have* d'abord, J4 reporté | Diego ; Maryam Karim pour le plan B | Une action décalée |
+| Un incident majeur mobilise toute l'équipe | Alerte, post-mortem | Le projet s'arrête pendant l'incident, puis reprend | Jalon reprogrammé | Diego | La durée de l'incident |
+| Campagne promotionnelle : forte charge pour les serveurs et l'équipe | Calendrier du marketing | Le marketing partage son calendrier ; aucune étape risquée pendant une campagne. Lors d'une campagne récente, une panne a duré 2 h (rapport annuel, p. 4) | Priorités arbitrées | Maryam Karim | Une action décalée |
+| Conflit répété entre deux personnes, ou entre Dev et Ops | Désaccords en réunion, tickets bloqués | Écouter chacun, puis ensemble ; écrire la règle retenue | Arbitrage | Diego | Aucun |
+| Une personne semble épuisée | Retards, retrait, travail fréquent tard le soir | Alléger, en parler ; orienter vers Diego, les ressources humaines ou le médecin du travail (section 3.4) | L'Expert DevOps prend une part des tâches | Expert DevOps, puis Diego | Une action décalée |
+| Relâchement après les congés ou une urgence | Retour des anciennes pratiques | Point d'équipe court : objectif et procédures | — | Expert DevOps | Aucun |
+| L'équipe ne perçoit pas l'urgence | Participation faible, peu de questions | Reprendre l'étape *Awareness* d'ADKAR avec les chiffres du rapport | — | Expert DevOps | Aucun |
+
+**Formation.**
+
+| Situation | Premier signe | Réponse prévue | Plan B | Décide | Calendrier |
+|---|---|---|---|---|---|
+| Formation externe refusée : budget, priorité | Réponse de la direction | Ateliers internes, formation en situation de travail, ressources gratuites (G.10) | Financement demandé à l'OPCO, si l'entreprise y a droit | Maryam Karim | Aucun |
+| Formation de plusieurs jours dans un centre | Inscription | Planifiée comme une absence, car c'est du temps de travail ; jamais deux personnes d'un même rôle critique en même temps | Formation à distance | Expert DevOps | Jours à ajouter à la charge (section 3.4) |
+| Formation suivie, mais pas appliquée | Niveau 3 de Kirkpatrick (section 3.4) | Binôme sur un cas réel juste après la formation | Autre format | Expert DevOps | Aucun |
+| Un seul organisme de formation proposé | Un seul devis | Comparer au moins deux organismes ; ressources gratuites d'abord | — | Diego | Aucun |
+| La personne qui anime un atelier est absente | Absence | Supports écrits ou vidéo ; autre personne pour animer | Atelier reporté | Expert DevOps | Une semaine (hypothèse) |
+| Services Python sans titulaire | Décision non prise en J0 | Former une personne volontaire ou recruter | Appui extérieur temporaire | Maryam Karim | Risque dès J1 |
+
+**Budget, fournisseurs et règles.**
+
+| Situation | Premier signe | Réponse prévue | Plan B | Décide | Calendrier |
+|---|---|---|---|---|---|
+| Aucun budget supplémentaire (hypothèse de départ) | Réponse de la direction en J0 | Scénario 3 ou 4 (G.3) ; outils gratuits ; formations internes | — | Maryam Karim | Selon le scénario |
+| Budget réduit en cours d'année | Décision de la direction | Besoins *Must have* d'abord | J4 reporté | Maryam Karim | J4 reporté |
+| Matériel de backup refusé | Réponse de la direction | La direction accepte par écrit le risque de perte des données | Backups gardés sur les serveurs existants, sans copie hors ligne | Maryam Karim | Aucun |
+| Matériel livré en retard | Date de livraison | Commande dès J0 ; J1 commence par le monitoring | J1 allongé | Diego | Quelques semaines |
+| Un fournisseur unique fait défaut : hébergeur, opérateur Internet, prestataire | Incident, retard, fin de contrat | Une solution de remplacement repérée pour chacun ; jamais un seul prestataire pour l'aide ou la formation | Changement de fournisseur | Diego | Selon le cas |
+| Un outil change de licence ou de prix | Annonce de l'éditeur | Outils relus chaque trimestre (section 5.4) | Changement d'outil | Diego | Selon le cas |
+| Consultation du comité social et économique nécessaire | Entreprise d'au moins 50 salariés | Préparée en J0 avec les ressources humaines (G.10) | Premiers changements de J1 reportés | Diego | Un mois, deux avec un expert |
+
+**Locaux et continuité** (détail en G.9).
+
+| Situation | Premier signe | Réponse prévue | Plan B | Décide | Calendrier |
+|---|---|---|---|---|---|
+| Coupure de courant | Alerte de l'onduleur, s'il y en a un (G.9) | Arrêt propre avant la fin de son autonomie ; redémarrage dans l'ordre écrit (document technique, section 5.6) | Restore si une base est abîmée | Équipe plateforme | Aucun |
+| Risque de coupures organisées en hiver | Signal [Ecowatt](https://www.monecowatt.fr/) de RTE : système électrique « très tendu » | Aucune opération risquée ce jour-là ; onduleur vérifié | — | Expert DevOps | Un jour |
+| Panne de climatisation, canicule | Alerte de température | Arrêt des services non essentiels ; réparation | Arrêt complet et propre | Équipe plateforme | Quelques jours |
+| Fuite d'eau ou inondation | Détecteur d'eau, alerte météo | Couper l'électricité de la salle si c'est sans danger ; prévenir les secours | Reconstruction ailleurs (G.9) | Diego | À mesurer lors de l'exercice annuel |
+| Incendie | Détecteur de fumée | Évacuation, pompiers, puis reconstruction ailleurs (G.9) | Restore depuis la copie hors ligne | Maryam Karim | À mesurer lors de l'exercice annuel |
+| Panne de l'accès Internet | Alerte de disponibilité | Opérateur prévenu ; clients informés | Second accès, à chiffrer | Diego | Quelques heures |
+| Accès à distance saturé pendant un télétravail général | Connexions refusées | Capacité suivie par le monitoring dès J1 ; priorité aux personnes d'on-call | Présence sur site par roulement | Diego | Quelques jours |
+| Ransomware, panne de GitLab | Alertes | Procédures du document technique (section 5.6 et annexe D) | — | Diego | Selon le cas |
+
+#### G.8 Calendrier réel : exemple avec un départ en janvier 2027
+
+Hypothèses : la direction valide la proposition en décembre 2026, et le mois 1
+est janvier 2027 ; GlossaPro est en zone A. Les documents de GlossaPro ne
+donnent pas la ville du siège (section 6) : toute l'Auvergne-Rhône-Alpes, par
+exemple, est en zone A. Pour les vacances, la seconde date est celle du retour
+en classe. Sources officielles :
+[vacances scolaires](https://data.education.gouv.fr/explore/dataset/fr-en-calendrier-scolaire/),
+[jours fériés](https://calendrier.api.gouv.fr/jours-feries/metropole/2027.json),
+[examens 2027](https://www.education.gouv.fr/reussir-au-lycee/baccalaureat-brevet-cap-parcoursup-le-calendrier-2027-341384).
+
+| Mois | Jalon | Jours ouvrés | Vacances scolaires | Jours fériés et examens | Ce que prévoit le plan |
+|---|---|---|---|---|---|
+| Janvier | J0 | 20 | Fin des vacances de Noël, retour le 4 | 1er janvier | Démarrage au retour des congés ; la marge couvre les épidémies d'hiver |
+| Février | J1 | 20 | Zone A : 13 février au 1er mars ; toutes zones : 6 février au 8 mars | — | Tests de restore hors des semaines de vacances |
+| Mars | J1 | 22 | Zone B : retour le 8 | Lundi de Pâques, le 29 | — |
+| Avril | J2 | 22 | Zone A : 10 au 26 avril ; toutes zones : 3 avril au 3 mai | — | Ansible et intégration ; aucun changement risqué en production pendant les vacances |
+| Mai | J2 | 19 | Pont de l'Ascension, vendredi 7 | Ascension le 6, lundi de Pentecôte le 17 ; préparation des examens | Le pilote migre et se teste en intégration |
+| Juin | J2 | 22 | — | Philosophie le 14, spécialités du 16 au 18, brevet en fin de mois | Première release du pilote avec GitLab CI après les épreuves écrites ; GlossaFlow commence en intégration |
+| Juillet | J2 | 21 | Été, dès le 3 | 14 juillet | GlossaFlow en production ; les deux services de GlossaLearn à partir du 12, si deux personnes formées sont présentes |
+| Août | J3 | 22 | Été | 15 août, un dimanche | Test des suppléants pendant les congés ; composants doublés préparés hors production ; aucun arrêt d'outil |
+| Septembre | J3 | 22 | Rentrée le 2 | — | Arrêt de Jenkins et d'Artifactory |
+| Octobre | J3 | 21 | Toussaint, dès le 23 | — | Bascules des bases doublées terminées avant le 23 |
+| Novembre | J4 | 20 | Retour le 8 | 1er et 11 novembre | OpenBao ; secrets migrés après le retour du 8 |
+| Décembre | J4 | 23 | Noël, dès le 18 | 25 décembre, un samedi | OpenTofu en production avant le 17 ; ensuite documentation et bilan, sans changement en production |
+
+**Autres zones.** La Toussaint, Noël et l'été sont communs aux trois zones.
+L'hiver et le printemps sont décalés d'une semaine d'une zone à l'autre : si
+des personnes prennent leurs congés selon une autre zone, la période à
+surveiller dure environ quatre semaines au lieu de deux. Les dates d'absence
+données en entretien suffisent.
+
+**Pics d'activité.** Pour GlossaLearn, la préparation des examens fait monter
+le temps de réponse à 30 secondes, pour 5 visées (rapport annuel, p. 3). Elle
+tombe probablement en mai et juin : hypothèse à confirmer avec le trafic
+mesuré dès J1. Le calendrier des campagnes promotionnelles est demandé au
+marketing.
+
+**Contrôle de charge avec ce calendrier.** 2027 compte 254 jours ouvrés. Avec
+25 jours de congés par personne, posés en trois semaines l'été, une à Noël et
+une en hiver ou au printemps (hypothèse), la règle des 80 % donne les
+résultats ci-dessous. Calcul : pour chaque jalon, jours ouvrés moins congés,
+multipliés par la part de temps de chaque équipe (section 4.4). Trois semaines
+de suite respectent la règle d'une fraction d'au moins 12 jours ouvrables
+([L3141-19](https://code.travail.gouv.fr/code-du-travail/l3141-19)).
+
+| Congés d'été | Résultat |
+|---|---|
+| Partagés entre juillet et août | La règle tient partout ; au plus 79 %, pour l'équipe plateforme en J2 et en J4 |
+| Toute l'équipe en juillet | J2 dépasse : 88 % pour l'équipe plateforme, 84 % pour les équipes produit. J2 finit environ une semaine plus tard ; la marge de J3 absorbe l'écart |
+| Toute l'équipe en août | Les équipes produit atteignent 81 % en J3 ; la marge de J4 absorbe l'écart |
+
+Dans les trois cas, J0, J1 et J4 restent sous 80 %. Le moment des départs
+compte donc autant que leur durée : les dates sont demandées dès les
+entretiens de J0.
+
+#### G.9 Locaux et salle serveur
+
+Le rapport annuel décrit 4 serveurs physiques, et la plupart des composants
+critiques ne sont pas redondants (p. 4). Il ne dit pas où se trouvent ces
+serveurs : c'est une question de J0 (section 6). Deux cas sont prévus.
+
+**Si les serveurs sont dans une salle de l'entreprise.** La liste reprend la
+fiche « Protéger les locaux » de la
+[CNIL](https://www.cnil.fr/fr/securite-proteger-les-locaux), complétée de
+bonnes pratiques. La norme européenne des datacenters,
+[EN 50600](https://knowledge.bsigroup.com/products/information-technology-data-centre-facilities-and-infrastructures-general-concepts),
+et son équivalent international,
+l'[ISO/IEC 22237](https://www.iso.org/standard/78550.html), servent de repère :
+bâtiment, alimentation électrique, température et humidité, sécurité,
+exploitation.
+
+| Point à vérifier | Risque couvert | Source |
+|---|---|---|
+| Exposition de l'adresse : inondation, remontée de nappe | Connaître le risque du site | [Géorisques](https://www.georisques.gouv.fr/) |
+| Matériel surélevé ; salle hors sous-sol et sans canalisation d'eau au-dessus, si possible | Inondation, fuite | CNIL pour la surélévation ; le reste, bonne pratique |
+| Détecteur d'eau et sonde de température reliés aux alertes | Être prévenu avant la panne | Bonne pratique |
+| Climatisation entretenue, doublée si possible | Surchauffe, surtout en été | CNIL |
+| Onduleur entretenu et testé ; arrêt propre et automatique des serveurs | Coupure de courant | CNIL pour l'onduleur ; l'arrêt automatique, bonne pratique |
+| Détecteurs de fumée et moyens d'extinction, inspectés chaque année | Incendie | CNIL |
+| Accès réservé ; liste des personnes autorisées, revue régulièrement | Intrusion, erreur de manipulation | CNIL |
+| Copie hors ligne gardée sur un autre site (J1) | Perte de toute la salle | Document technique, section 5.6 |
+
+**Si les serveurs sont chez un hébergeur.** Questions à lui poser : la norme
+suivie par son datacenter (EN 50600 ou ISO/IEC 22237, ISO/IEC 27001), son plan
+de continuité, les essais de son alimentation de secours et le niveau de
+service prévu au contrat. La copie hors ligne de GlossaPro reste ailleurs que
+chez lui. Le 10 mars 2021, un incendie a détruit le datacenter SBG2
+d'OVHcloud à Strasbourg ; dans la nuit, le site est devenu inaccessible aux
+équipes de l'hébergeur lui-même, pour raison de sécurité
+([OVHcloud](https://community.ovhcloud.com/t/incendie-sur-notre-site-de-strasbourg/22111)).
+
+**Si la salle est perdue.** Les serveurs sont reconstruits ailleurs, chez un
+hébergeur ou dans le cloud : à la main avant J2, avec Ansible ensuite. Les
+données viennent de la copie hors ligne. La durée réelle se mesure lors de
+l'exercice annuel (document technique, section 5.6).
+
+**Ce qui n'est pas proposé** : faire certifier la salle. Ce serait
+disproportionné pour 4 serveurs ; la norme sert de liste de contrôle.
+
+#### G.10 Cadre légal à préparer avec les ressources humaines
+
+Plusieurs réponses de cette annexe dépendent du droit du travail. Elles se
+préparent avec les ressources humaines dès J0. L'effectif de l'entreprise, qui
+fixe certains seuils, est à confirmer (section 6).
+
+| Sujet | Ce que dit le texte | Ce que fait le projet |
+|---|---|---|
+| Comité social et économique (CSE) | Dans les entreprises d'au moins 50 salariés, il est informé et consulté sur l'introduction de nouvelles technologies ([L2312-8](https://code.travail.gouv.fr/code-du-travail/l2312-8)) ; sans accord, il est réputé avoir rendu son avis au bout d'un mois, deux avec un expert ([R2312-6](https://code.travail.gouv.fr/code-du-travail/r2312-6)) | Consultation préparée en J0, pour ne pas retarder J1 |
+| Astreinte | Mise en place par un accord collectif ou, à défaut, par l'employeur après avis du CSE ; compensation financière ou en repos ; sans accord, chaque personne connaît son planning quinze jours à l'avance ([L3121-9](https://code.travail.gouv.fr/code-du-travail/l3121-9), [L3121-11](https://code.travail.gouv.fr/code-du-travail/l3121-11), [L3121-12](https://code.travail.gouv.fr/code-du-travail/l3121-12)) | On-call aux heures ouvrées au départ (section 3.3) ; au-delà, avec les ressources humaines |
+| Droit à la déconnexion | Modalités fixées par un accord ou, à défaut, par une charte de l'employeur, après avis du CSE ([L2242-17](https://code.travail.gouv.fr/code-du-travail/l2242-17)) | Alertmanager n'envoie pas les alertes non urgentes hors des heures ouvrées (réglages [`time_intervals` et `mute_time_intervals`](https://prometheus.io/docs/alerting/latest/configuration/)) ; les alertes critiques ne vont qu'à la personne d'astreinte, s'il y en a une |
+| Télétravail exceptionnel | En cas de circonstances exceptionnelles, notamment une menace d'épidémie, il peut être mis en place comme un aménagement du poste, pour la continuité de l'activité et la protection des salariés ([L1222-11](https://code.travail.gouv.fr/code-du-travail/l1222-11)) | Capacité de l'accès à distance suivie dès J1 |
+| Formation | En principe, temps de travail effectif, avec maintien du salaire ([L6321-2](https://code.travail.gouv.fr/code-du-travail/l6321-2), [L6321-6](https://code.travail.gouv.fr/code-du-travail/l6321-6)) | Planifiée comme une absence, en jours de travail |
+| Formation en situation de travail (AFEST) | Action de formation à part entière ([L6313-2](https://code.travail.gouv.fr/code-du-travail/l6313-2)), avec une analyse du travail, un formateur désigné à l'avance, des temps de recul et des évaluations ([D6313-3-2](https://code.travail.gouv.fr/code-du-travail/d6313-3-2)) | Les binômes suivent ce cadre (G.5) |
+| Opérateur de compétences (OPCO) | Pour les entreprises de moins de 50 salariés, il peut financer le coût de la formation, le salaire et les frais annexes ([L6332-17](https://code.travail.gouv.fr/code-du-travail/l6332-17)) | Demande faite avant toute formation externe |
+| Entretien de parcours professionnel | Dans l'année qui suit l'embauche, puis tous les quatre ans ([L6315-1](https://code.travail.gouv.fr/code-du-travail/l6315-1)) | Les compétences acquises y sont abordées |
+| Congés | Ordre des départs fixé par l'employeur ([L3141-16](https://code.travail.gouv.fr/code-du-travail/l3141-16)) ; une fraction d'au moins 12 jours ouvrables continus ([L3141-19](https://code.travail.gouv.fr/code-du-travail/l3141-19)) | Le projet reçoit les dates, jamais les motifs |
+| Stage | Une convention de stage ne peut servir ni à tenir un poste permanent ni à remplacer un salarié absent ([Code de l'éducation, L124-7, copie de l'OPPBTP](https://content.preventionbtp.fr/pdf/droit_de_la_prevention/article-l124-7-du-code-de-l-education.pdf)) | Les suppléants sont des salariés |
+| Arrivées et départs | Oublier de supprimer les comptes des personnes parties ou qui ont changé de poste est une erreur à éviter ([CNIL](https://www.cnil.fr/fr/securite-gerer-les-habilitations)) | Comptes fermés et secrets changés le jour du départ ; README du pipeline pour une arrivée |
+
+#### G.11 Tester le plan lui-même
+
+Un plan jamais testé reste une intention. Quatre essais sont prévus :
+
+- **Pre-mortem**, avant J0. On suppose que le projet a échoué au bout d'un an,
+  et chacun écrit pourquoi ; les nouvelles causes entrent dans le registre des
+  risques
+  ([Klein, Harvard Business Review, 2007](https://hbr.org/2007/09/performing-a-project-premortem)).
+  Il prolonge la présentation de la démarche aux équipes, prévue avant J0
+  (section 4.4, « équipes informées ») : environ une heure (hypothèse), hors
+  des 546 j.
+- **Stress test du plan**, à la fin de chaque jalon. L'Expert DevOps et Diego
+  confrontent le plan aux quatre scénarios de G.3, pour voir s'il tient, et
+  décident ce qui change. La boîte à outils britannique déjà citée (G.3)
+  propose cette méthode pour tester une politique, une stratégie ou un projet
+  ([fiche d'animation](https://www.gov.uk/government/publications/policy-stress-testing-facilitation-worksheet)).
+- **Test des suppléants** pendant les congés d'été (section 3.1).
+- **Exercice annuel** (document technique, section 5.6) : un scénario différent
+  chaque année, par exemple un ransomware, puis la perte de la salle serveur.
+
+**Les bonnes surprises aussi.** Un risque peut être positif : c'est une
+opportunité
+([manuel fondé sur le PMBOK 6](https://pressbooks.ulib.csuohio.edu/projectmanagement2ndedition/chapter/10-1-project-risk/)).
+Les réponses sont prévues d'avance :
+
+- **de l'avance sur le calendrier** : la marge est gardée pour les imprévus ;
+  avancer une tâche d'un jalon suivant relève de Diego (G.12) ;
+- **une personne volontaire et motivée** : formation en premier, puis appui
+  aux autres si elle le souhaite ;
+- **un financement obtenu**, par exemple de l'OPCO : il va d'abord aux rôles
+  critiques ;
+- **un outil plus simple que prévu** : le temps gagné revient au travail
+  habituel des équipes, comme un jour de marge non utilisé (section 4.4).
+
+#### G.12 Qui décide quoi en cas d'imprévu
+
+Chaque niveau décide dans sa limite. La décision remonte dès qu'un dépassement
+est prévu, sans attendre qu'il ait eu lieu : c'est la gestion par exception de
+PRINCE2, une méthode britannique de gestion de projet
+([Knowledge Train](https://www.knowledgetrain.co.uk/project-management/exception-management)).
+
+| Qui | Décide | Limite |
+|---|---|---|
+| Expert DevOps | Utiliser la marge ; déplacer une action à l'intérieur d'un jalon | La date de fin du jalon et le périmètre ne changent pas |
+| Diego | Décaler un jalon ; réduire ou avancer une action ; accepter un risque courant | Le budget, les priorités et les objectifs ne changent pas |
+| Maryam Karim | Budget, priorités, périmètre et objectifs ; acceptation écrite d'un risque majeur | Arbitre aussi en l'absence de Diego |
+
+#### G.13 Ce que cette annexe ne fait pas
+
+- **Aucune donnée personnelle sensible** : ni santé, ni famille, ni vie
+  privée, ni profil psychologique
+  ([L1132-1](https://code.travail.gouv.fr/code-du-travail/l1132-1),
+  [L1222-2](https://code.travail.gouv.fr/code-du-travail/l1222-2)). Quand
+  l'employeur tient compte de la situation de famille pour l'ordre des congés,
+  c'est le rôle des ressources humaines : le projet ne reçoit que les dates.
+- **Aucune sanction** et aucun classement des personnes.
+- **Écartés** :
+  - la certification de la salle (EN 50600) ou de la continuité d'activité
+    (ISO 22301) : disproportionnée pour 4 serveurs ;
+  - un questionnaire anonyme sur le climat de l'équipe : dans des équipes de
+    quelques personnes, une réponse se devine ; les entretiens et la charge
+    mesurée suffisent ;
+  - une simulation de Monte-Carlo du calendrier : longue à expliquer, pour un
+    gain faible tant que les estimations restent aussi incertaines.
+- **Limite.** Ce catalogue ne sera jamais complet. Ce qui protège vraiment,
+  c'est la méthode : des signes d'alerte, une marge, des règles de décision,
+  une revue à chaque jalon et des exercices.
+
+Sources de cette annexe consultées le 22/12/2026.
