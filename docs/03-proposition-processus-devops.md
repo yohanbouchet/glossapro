@@ -184,6 +184,16 @@ entre Dev et Ops, donc un passage de relais de plus.
 [DevOps Topologies](https://web.devopstopologies.com/) classe ce modèle parmi
 les organisations à éviter.
 
+**Et une équipe SRE ?** Le SRE (*Site Reliability Engineering*) confie la
+fiabilité de la production à des ingénieurs qui automatisent l'exploitation
+([Google, SRE Book](https://sre.google/sre-book/introduction/)). Une équipe
+SRE dédiée ne se justifie pas avec cinq Ops : une rotation d'on-call jour et
+nuit demande déjà au moins huit personnes (section 3.3). Ses pratiques sont
+reprises sans créer de poste : objectifs de service (SLO, section 5.2),
+post-mortem et on-call (section 3.3), et la moitié du temps de l'équipe
+plateforme réservée à l'automatisation, comme le conseille Google (document
+technique, annexe B).
+
 **Deux personnes au moins, trois pour la production.** Chaque tâche critique est
 maîtrisée par au moins deux personnes à la fin de J2. Pour les tâches dont
 dépend la production (release et rollback, restore, gestion des secrets,
@@ -490,19 +500,23 @@ Les actions plus lourdes sont des projets planifiés. Elles reprennent les
 priorités du rapport (section 5) ; le détail est dans le document technique
 (sections 2 à 4).
 
-| Priorité | Action | Outils retenus |
-|---|---|---|
-| 1 | Corriger les 5 failles urgentes, dès le jalon J0 | — |
-| 1 | Backups automatisés (en continu pour PostgreSQL), règle 3-2-1 avec copie chiffrée hors ligne et hors site, test de restore régulier | pgBackRest (PostgreSQL), mongodump (MongoDB) |
-| 1 | Monitoring et alertes centralisés | Prometheus, Grafana, Loki |
-| 2 | Pipeline automatisé du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | GitLab CI, SonarQube, Trivy, gitleaks |
-| 2 | Configuration des serveurs décrite dans Git | Ansible |
-| 2 | Chemin court et contrôlé pour les hotfixes | GitLab CI |
-| 3 | Registries de GitLab à la place d'Artifactory ; arrêt de Jenkins | GitLab |
-| 3 | Audit d'accessibilité, puis contrôle à chaque livraison | Audit RGAA, axe-core |
-| 3 | Composants critiques doublés et charge répartie ; backup continu de MongoDB | Ansible, load balancer, Percona Backup for MongoDB |
-| 4 | Infrastructure pilotée par API, coffre de secrets, mesures d'écoconception, inventaire cryptographique | OpenTofu, OpenBao, RGESN |
-| 1 à 4 | Formation des équipes, répartie sur tous les jalons | Plan de la section 3.4 |
+| Priorité | Action | Besoins | Outils retenus |
+|---|---|---|---|
+| 1 | Corriger les 5 failles urgentes, dès le jalon J0 | B3 | — |
+| 1 | Backups automatisés (en continu pour PostgreSQL), règle 3-2-1 avec copie chiffrée hors ligne et hors site, test de restore régulier | B4 | pgBackRest (PostgreSQL), mongodump (MongoDB) |
+| 1 | Monitoring et alertes centralisés | B5 | Prometheus, Grafana, Loki |
+| 2 | Pipeline automatisé du commit à la production, avec tests et contrôles de sécurité ; release en production déclenchée par une personne | B1, B2, B3 | GitLab CI, SonarQube, Trivy, gitleaks |
+| 2 | Configuration des serveurs décrite dans Git | B6 | Ansible |
+| 2 | Chemin court et contrôlé pour les hotfixes | B9 | GitLab CI |
+| 3 | Registries de GitLab à la place d'Artifactory ; arrêt de Jenkins | B10 | GitLab |
+| 3 | Audit d'accessibilité, puis contrôle à chaque livraison | B12 | Audit RGAA, axe-core |
+| 3 | Composants critiques doublés et charge répartie ; backup continu de MongoDB | B8, B4 | Ansible, load balancer, Percona Backup for MongoDB |
+| 4 | Infrastructure pilotée par API, coffre de secrets, mesures d'écoconception, inventaire cryptographique | B6, B3, B13, B14 | OpenTofu, OpenBao, RGESN |
+| 1 à 4 | Formation des équipes, répartie sur tous les jalons | B11 | Plan de la section 3.4 |
+
+La colonne « Besoins » renvoie au rapport (section 3.1). Chacun des
+quatorze besoins a au moins une réponse : B7, les cinq approbations, est
+traité par le quick win QW1 (section 4.1).
 
 ### 4.3 Solutions pour le pipeline et l'automatisation
 
@@ -917,6 +931,7 @@ n'avaient pas été prévues.
 | SAST | Static Application Security Testing : recherche de failles dans le code, sans l'exécuter |
 | SLO | Service Level Objective : niveau de service visé, par exemple 99,5 % de disponibilité |
 | Smoke test | Vérification rapide, juste après une installation, que l'essentiel fonctionne |
+| SRE | Site Reliability Engineering : pratiques qui confient la fiabilité de la production à des ingénieurs qui automatisent l'exploitation |
 | Stress test d'un plan | Confrontation d'un plan à plusieurs scénarios, pour voir s'il tient |
 
 ### Annexe D. Quick wins : précisions de mise en œuvre
