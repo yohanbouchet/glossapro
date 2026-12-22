@@ -257,7 +257,7 @@ chaque mois ; si elle est trop forte, on décale une action.
 | UX designers | Associés dès la conception et jusqu'aux tests | Intègrent l'accessibilité dans les maquettes et dans les critères d'acceptation |
 | Référents Ops (2) | Travaillent dans les équipes produit | Préparent la production avec les Dev : monitoring, alertes, backups, procédures |
 | Équipe plateforme (3) | Ne déploie plus à la main pour les autres | Maintient le pipeline et les outils, aide les équipes à les utiliser |
-| Ahmed et Mathieu, s'ils sont volontaires | Appui aux autres équipes | Transmettent en binôme, l'un côté Dev, l'autre côté Ops. Savoir faire ne veut pas dire vouloir former : sinon, l'Expert DevOps anime |
+| Ahmed et Mathieu, si ces deux personnes sont volontaires | Appui aux autres équipes | Transmettent en binôme, l'une côté Dev, l'autre côté Ops. Savoir faire ne veut pas dire vouloir former : sinon, l'Expert DevOps anime |
 
 Deux manques relevés par le rapport (section 2.2) reçoivent une réponse :
 
