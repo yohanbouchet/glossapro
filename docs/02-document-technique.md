@@ -592,7 +592,7 @@ un jour. Le pourcentage compare la charge au temps disponible.
   retire 7,5 j au projet. La marge de cette équipe l'absorbe en J1 (12 j) et en
   J2 (26 j) ; en J0 (6,5 j), une action est décalée. Son suppléant prend la main.
 - **Fourchette.** Au début d'un projet, une estimation n'est qu'un ordre de
-  grandeur, précis entre − 25 % et + 75 % (PMBOK Guide) : de 410 à 955 j
+  grandeur, précis entre − 25 % et + 75 % (PMBOK Guide) : de 410 à 956 j
   environ. Au pire, l'équipe plateforme aurait besoin de près de 16 mois : J4
   serait reporté, et J0 à J3 tiendraient en 13 mois environ.
 - **Points de tension.** Pour tenir la règle, 33 j changent de jalon sans

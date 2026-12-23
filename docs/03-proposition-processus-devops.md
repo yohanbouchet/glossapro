@@ -635,7 +635,7 @@ proposition. Une journée (j) est le travail d'une personne pendant un jour.
   partir du vendredi 17 décembre, veille des vacances. Le calendrier mois par
   mois et un contrôle de charge avec de vrais congés sont en annexe G.8.
 - **Précision.** C'est un ordre de grandeur : le besoin réel peut aller de 410 à
-  955 j environ. Dans le cas le plus défavorable, J4 est reporté ; ce qui protège
+  956 j environ. Dans le cas le plus défavorable, J4 est reporté ; ce qui protège
   et accélère passe d'abord.
 - **Achats à faire chiffrer.** Indispensable : le matériel de backup. Selon la
   capacité actuelle : un serveur de plus. En option : formations externes, audit
@@ -1142,7 +1142,7 @@ appliquée ici à un projet d'un an.
 
 Deux autres incertitudes ne servent pas d'axes : le soutien de la direction,
 qui a commandé cette étude, et l'ampleur réelle du travail, déjà couverte par
-la fourchette de 410 à 955 j (section 4.4).
+la fourchette de 410 à 956 j (section 4.4).
 
 | Scénario | Périmètre | Calendrier | Formation | Aide extérieure |
 |---|---|---|---|---|
