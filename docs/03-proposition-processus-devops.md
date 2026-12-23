@@ -841,7 +841,7 @@ Les bénéfices attendus sont dans la synthèse, en tête de document.
 
 | Étape | Responsable |
 |---|---|
-| Valider cette proposition et les décisions ci-dessous | Maryam Karim |
+| Valider cette proposition et les décisions ci-dessus | Maryam Karim |
 | Présenter la démarche aux équipes et animer le pre-mortem (annexe G.11), puis recevoir chaque personne en entretien | Expert DevOps, avec Diego |
 | Proposer les rôles aux volontaires, puis confirmer les référents et les suppléants | Diego, sur proposition de l'Expert DevOps |
 | Corriger les 5 failles urgentes | Équipes produit, avec l'équipe plateforme |

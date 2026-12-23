@@ -831,7 +831,7 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 | Release défectueuse | Smoke tests, puis version précédente réinstallée par Ansible | Aucune |
 | Panne d'un serveur physique | À partir de J3, le second exemplaire prend le relais ; avant, reconstruction (avec Ansible à partir de J2) et restore | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
 | Attaque DDoS | Alerte sur le trafic ; à partir de J3, nombre de requêtes limité par adresse à l'API gateway, avec un seuil réglé d'après le trafic mesuré ; si la connexion est saturée, filtrage demandé à l'opérateur Internet ou à l'hébergeur ([ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/NP_Guide_DDoS.pdf)) | Aucune |
-| Suppression par erreur | Restore à l'instant qui précède l'erreur | Comme ci-dessus |
+| Suppression par erreur | Restore à l'instant qui précède l'erreur | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
 | Ransomware | Procédure détaillée ci-dessous | Depuis le dernier backup sain ; au pire, depuis la dernière copie hors ligne |
 | Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
 | Fuite de données personnelles | Bloquer l'accès, changer les secrets, garder les logs ; notifier la CNIL dans les 72 h s'il y a un risque, et les personnes concernées si ce risque est élevé ([CNIL](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles)) | — |
