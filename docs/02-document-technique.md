@@ -583,6 +583,11 @@ un jour. Le pourcentage compare la charge au temps disponible.
   couverte par le suppléant, une forte erreur d'estimation par le report de J4.
   L'Expert DevOps l'utilise à l'intérieur d'un jalon ; décaler un jalon reste la
   décision de Diego. Un jour non utilisé revient au travail habituel de l'équipe.
+- **Des taux plus bas, voulus.** Les référents Ops sont occupés à 41 %, 37 % et
+  46 % de leur temps disponible de J2 à J4, et les équipes produit à 13 % en
+  J4 : ces jalons portent surtout sur des outils de l'équipe plateforme
+  (annexe A). Si elle prend du retard, une partie de son travail peut passer
+  aux référents Ops, formés à Ansible en J2.
 - **Exemple d'absence.** Une personne de l'équipe plateforme absente trois semaines
   retire 7,5 j au projet. La marge de cette équipe l'absorbe en J1 (12 j) et en
   J2 (26 j) ; en J0 (6,5 j), une action est décalée. Son suppléant prend la main.
@@ -831,7 +836,7 @@ Les logs ne contiennent ni mot de passe, ni texte de client.
 | Release défectueuse | Smoke tests, puis version précédente réinstallée par Ansible | Aucune |
 | Panne d'un serveur physique | À partir de J3, le second exemplaire prend le relais ; avant, reconstruction (avec Ansible à partir de J2) et restore | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
 | Attaque DDoS | Alerte sur le trafic ; à partir de J3, nombre de requêtes limité par adresse à l'API gateway, avec un seuil réglé d'après le trafic mesuré ; si la connexion est saturée, filtrage demandé à l'opérateur Internet ou à l'hébergeur ([ANSSI](https://www.cybermalveillance.gouv.fr/medias/2019/11/NP_Guide_DDoS.pdf)) | Aucune |
-| Suppression par erreur | Restore à l'instant qui précède l'erreur | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
+| Suppression par erreur | Restore sur un serveur à part, à l'instant qui précède l'erreur, puis remise des seules données supprimées : restaurer toute la base effacerait aussi le travail fait depuis. Azure Database for PostgreSQL restaure lui aussi toujours sur un nouveau serveur ([Microsoft Learn](https://learn.microsoft.com/en-us/azure/postgresql/backup-restore/concepts-backup-restore)) | Environ 1 minute pour PostgreSQL ; pour MongoDB, l'intervalle entre deux backups jusqu'à J3 |
 | Ransomware | Procédure détaillée ci-dessous | Depuis le dernier backup sain ; au pire, depuis la dernière copie hors ligne |
 | Panne de GitLab | Les applications continuent ; en urgence, Ansible est lancé depuis `INT-ANS` avec une copie du dépôt et des derniers paquets | Aucune pour les clients |
 | Fuite de données personnelles | Bloquer l'accès, changer les secrets, garder les logs ; notifier la CNIL dans les 72 h s'il y a un risque, et les personnes concernées si ce risque est élevé ([CNIL](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles)) | — |
