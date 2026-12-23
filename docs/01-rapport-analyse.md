@@ -886,23 +886,24 @@ raté, que GlossaPro ne distingue pas encore.
 
 Aucun document ne donne les versions utilisées chez GlossaPro, ni l'édition de
 GitLab et d'Artifactory, ni le produit utilisé comme API gateway. Le tableau
-indique la version à viser, à confirmer par un inventaire réel.
+indique la version à viser, à confirmer par un inventaire réel. Versions
+relevées le 23/12/2026.
 
 | Composant | Machine | Dernière version | Version recommandée | Fin de support | Licence |
 |---|---|---|---|---|---|
 | Java (JDK) | GSL-BACK-001 | 27.0.1 (non LTS : 6 mois de support) | 25 LTS (Eclipse Temurin) | 30/09/2033 | GPL v2 avec exception (OpenJDK) ; Temurin gratuit |
-| Spring Boot | GSL-BACK-001 | 4.2.0 | 4.2 (Java 17 à 27) | 31/12/2027 (support gratuit) | Apache 2.0 |
-| Angular | GSL-FRONT-001 | 22.3.3 | 22 | 30/06/2028 | MIT |
-| Node.js | GSF-BACK-001 | 26.15.0 | 26 LTS | 30/04/2029 | MIT |
+| Spring Boot | GSL-BACK-001 | 4.2.1 | 4.2 (Java 17 à 27) | 31/12/2027 (support gratuit) | Apache 2.0 |
+| Angular | GSL-FRONT-001 | 22.3.4 | 22 | 30/06/2028 | MIT |
+| Node.js | GSF-BACK-001 | 26.15.1 | 26 LTS | 30/04/2029 | MIT |
 | React | GSF-FRONT-001 | 19.3.1 | 19 | Aucune date publiée ; failles corrigées sur toutes les versions majeures touchées | MIT |
 | Python | GSF-BACK-002, GSL-BACK-002 | 3.15.3 | 3.14 (la plus récente acceptée par TensorFlow) | 31/10/2030 | PSF |
-| TensorFlow | GSF-BACK-002 | 2.22.0 (30/11/2026) | 2.22 | Aucune date trouvée | Apache 2.0 |
+| TensorFlow | GSF-BACK-002 | 2.22.1 (22/12/2026) | 2.22 | Aucune date trouvée | Apache 2.0 |
 | Flask | GSL-BACK-002 | 3.1.3 | 3.1 | Seule la dernière version reçoit des correctifs | BSD 3 |
 | PostgreSQL | GSF-DB-001 | 19.0 (19/11/2026) | 18, puis 19 après ses premières versions correctives | 14/11/2030 (18) | PostgreSQL (open source) |
 | MongoDB | GSL-DB-001 | 9.0.9 | 9.0 | 31/10/2031 | SSPL (édition Community) |
 | Redis | GSL-RED-001 | 8.12.2 | 8.12 | Aucune date publiée | Depuis Redis 8 : au choix RSALv2, SSPLv1 ou AGPLv3 ; BSD jusqu'à la 7.2 |
-| GitLab | INT-GIT | 19.6.3 | 19.6, à mettre à jour chaque mois | 18/02/2027 | MIT (Community Edition) ; propriétaire pour les fonctions de l'Enterprise Edition |
-| Jenkins | INT-JEN | 2.594 (hebdomadaire) | 2.580 LTS | Jusqu'à la ligne LTS suivante | MIT |
+| GitLab | INT-GIT | 19.7.0 | 19.7, à mettre à jour chaque mois | 18/03/2027 | MIT (Community Edition) ; propriétaire pour les fonctions de l'Enterprise Edition |
+| Jenkins | INT-JEN | 2.596 (hebdomadaire) | 2.580 LTS | Jusqu'à la ligne LTS suivante | MIT |
 | Artifactory | INT-ART | 7.173.18 | 7.173 | 26/04/2028 | Propriétaire ; l'édition gratuite (OSS) ne gère que Maven, Gradle, Ivy, SBT et Generic |
 | Ansible | INT-ANS | ansible-core 2.22.1 | ansible-core 2.22 | 31/05/2028 | GPL v3 |
 
